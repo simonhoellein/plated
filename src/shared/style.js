@@ -29,13 +29,16 @@ const clamp = (v, [min, max], fallback) => {
   return Number.isFinite(n) ? Math.min(Math.max(n, min), max) : fallback;
 };
 const isColor = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+// A font family name only: letters, digits, spaces and a little punctuation. The name goes into
+// CSS and the font loader, and a shared library may come from someone else.
+const fontName = (v) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N} ._'&+-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80) : '');
 
 export function normalizeStyle(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const d = DEFAULT_STYLE;
   const pick = (obj, key, fn) => fn((obj && typeof obj === 'object' ? obj : {})[key], key);
   return {
-    font: typeof s.font === 'string' && s.font.trim() ? s.font.trim().slice(0, 80) : d.font,
+    font: fontName(s.font) || d.font,
     colors: Object.fromEntries(Object.keys(d.colors).map((k) =>
       [k, pick(s.colors, k, (v) => (isColor(v) ? v.toLowerCase() : d.colors[k]))])),
     sizes: Object.fromEntries(Object.keys(d.sizes).map((k) =>

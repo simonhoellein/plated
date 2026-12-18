@@ -1456,6 +1456,7 @@ body[data-panel='recipes'].library-collapsed .sidebar {
 
 .library-foot {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 0 calc(var(--panel-pad) * -1);
   padding: 12px var(--panel-pad);
@@ -2044,6 +2045,96 @@ input.title-input {
   background: var(--ui-input);
   font-size: var(--ui-text-sm);
   overflow-wrap: anywhere;
+}
+
+/* Shared library on a server */
+
+.storage-section label {
+  margin-bottom: 8px;
+}
+
+.storage-kind {
+  margin-bottom: var(--ui-space-3);
+}
+
+.hint.warn {
+  padding: 8px 10px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+
+.sync-line {
+  margin: 6px 0;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+}
+
+.sync-line.offline,
+.sync-line.auth {
+  color: var(--ui-warning);
+}
+
+.sync-line.error {
+  color: var(--ui-danger);
+}
+
+.conflict-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--ui-warning);
+}
+
+.conflict-row .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conflict-actions {
+  margin-top: var(--ui-space-3);
+}
+
+.conflict-actions button {
+  justify-content: flex-start;
+}
+
+/* Sits on its own line above the footer buttons. */
+.sync-chip {
+  display: flex;
+  flex: 1 0 100%;
+  order: -1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+}
+
+.sync-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync-chip.offline,
+.sync-chip.auth,
+.sync-chip.conflict {
+  color: var(--ui-warning);
+}
+
+.sync-chip.error {
+  color: var(--ui-danger);
 }
 
 .cat-row {

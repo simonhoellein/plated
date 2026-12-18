@@ -19,6 +19,7 @@ export const state = {
   filter: { q: '', type: 'all', category: '' },
   printSelection: new Set(),
   appInfo: { version: '' },
+  storage: null, // where the library is and how its sync goes, see storageStatus() in main
 };
 
 const listeners = new Map();
@@ -58,6 +59,22 @@ export async function flushSettings() {
   pendingPatch = {};
 }
 
+// Categories, units or style of the library changed elsewhere (another person, a sync merge).
+export function applyLibrarySettings(patch) {
+  const changed = Object.fromEntries(Object.entries(patch || {})
+    .filter(([k, v]) => ['categories', 'units', 'style'].includes(k) && JSON.stringify(v) !== JSON.stringify(state.settings[k])));
+  if (!Object.keys(changed).length) return;
+  state.settings = { ...state.settings, ...changed };
+  emit('settings', changed);
+  emit('settings-remote', changed);
+}
+
+// Before the library is switched: everything still open is written to the current one.
+export async function prepareSwitch() {
+  await saveNow();
+  await flushSettings();
+}
+
 // ---- Library ----
 
 export function entry(id) {
@@ -75,7 +92,9 @@ export function isBlank(recipe) {
 
 let lastSavedJson = '';
 
-export async function loadLibrary() {
+// reloadCurrent: take the stored version of the open recipe even if it has unsaved edits
+// (after a sync conflict was resolved with the other version).
+export async function loadLibrary({ reloadCurrent = false } = {}) {
   const res = await api.listRecipes();
   state.dir = res.dir;
   const unsaved = state.library.filter((e) => !e.file);
@@ -87,9 +106,11 @@ export async function loadLibrary() {
     } else if (current.file) {
       state.file = current.file;
       const json = JSON.stringify(current.recipe);
-      if (state.saveState === 'saved' && json !== lastSavedJson && json !== JSON.stringify(state.recipe)) {
+      if ((state.saveState === 'saved' || reloadCurrent) && json !== lastSavedJson && json !== JSON.stringify(state.recipe)) {
+        scheduleSave.cancel();
         replaceWorking(current.recipe);
         lastSavedJson = json;
+        if (reloadCurrent) setSaveState('saved');
         emit('toast', { text: state.t('toast.reloaded', { title: recipeTitle(current.recipe, state.t('state.untitled')) }) });
       }
     }
@@ -118,6 +139,23 @@ function replaceWorking(recipe) {
   state.recipe = normalizeRecipe(JSON.parse(JSON.stringify(recipe)));
   snapshot = JSON.stringify(state.recipe);
   emit('recipe:replaced');
+}
+
+// The library was switched underneath (other folder, server connected or disconnected).
+// prepareSwitch() saved everything before, so nothing is written into the new library here.
+export function forgetLibrary() {
+  scheduleSave.cancel();
+  state.saveState = 'saved';
+  state.currentId = null;
+  state.recipe = null;
+  state.file = null;
+  state.library = [];
+  state.printSelection.clear();
+  undoStack = [];
+  redoStack = [];
+  lastSavedJson = '';
+  emit('recipe:replaced');
+  emit('selection');
 }
 
 export function select(id) {

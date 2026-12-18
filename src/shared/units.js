@@ -12,7 +12,7 @@ export function normalizeUnits(value) {
   if (!Array.isArray(value)) return [...DEFAULT_UNITS];
   const seen = new Set();
   const out = [];
-  for (const u of value) {
+  for (const u of value.slice(0, 200)) {
     const unit = String(u ?? '').trim().slice(0, 24);
     if (!unit || seen.has(unit.toLowerCase())) continue;
     seen.add(unit.toLowerCase());

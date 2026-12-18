@@ -19,6 +19,13 @@ export const api = {
   exportPdf: unwrap('exportPdf'),
   printers: unwrap('printers'),
   print: unwrap('print'),
+  storageStatus: unwrap('storageStatus'),
+  connectNextcloud: unwrap('connectNextcloud'),
+  connectWebdav: unwrap('connectWebdav'),
+  cancelLogin: unwrap('cancelLogin'),
+  disconnect: unwrap('disconnect'),
+  syncNow: unwrap('syncNow'),
+  resolveConflict: unwrap('resolveConflict'),
   saveRecipeSync(payload) {
     const res = window.bridge.saveRecipeSync(payload);
     if (!res?.ok) throw new Error(res?.error || 'Saving failed');
@@ -26,4 +33,7 @@ export const api = {
   },
   onMenu: (fn) => window.bridge.onMenu(fn),
   onLibraryChanged: (fn) => window.bridge.onLibraryChanged(fn),
+  onLibrarySettings: (fn) => window.bridge.onLibrarySettings(fn),
+  onStorageStatus: (fn) => window.bridge.onStorageStatus(fn),
+  onStorageSwitched: (fn) => window.bridge.onStorageSwitched(fn),
 };

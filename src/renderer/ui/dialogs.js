@@ -74,3 +74,41 @@ export function pasteDialog() {
     buttons(close, t('paste.apply'), { value: () => ({ text: area.value, replace: replace.checked }) }),
   ]);
 }
+
+// A modal note while something runs elsewhere (the login in the browser). It blocks the
+// window, so nothing is edited while the library may switch. Escape and Cancel call onCancel.
+export function waitDialog({ title, text, onCancel }) {
+  let close = () => {};
+  open((done) => {
+    close = () => done(null);
+    return [
+      h('h2', {}, title),
+      h('p', {}, text),
+      h('div', { class: 'dialog-buttons' },
+        h('button', { type: 'button', autofocus: true, onclick: () => onCancel?.() }, state.t('dialog.cancel'))),
+    ];
+  }).then(() => onCancel?.());
+  return {
+    close: () => {
+      onCancel = null;
+      close();
+    },
+  };
+}
+
+// A sync conflict. Resolves to one of conflict.actions or null (decide later).
+export function conflictDialog(conflict) {
+  const t = state.t;
+  const title = conflict.title || t('state.untitled');
+  return open((close) => [
+    h('h2', {}, t('conflict.title', { title })),
+    h('p', {}, t(`conflict.${conflict.kind}`)),
+    h('div', { class: 'btn-col conflict-actions' }, conflict.actions.map((action, i) => h('button', {
+      type: 'button',
+      class: i === 0 ? 'primary' : '',
+      autofocus: i === 0,
+      onclick: () => close(action),
+    }, t(`conflict.${conflict.kind}.${action}`)))),
+    h('div', { class: 'dialog-buttons' }, h('button', { type: 'button', onclick: () => close(null) }, t('conflict.later'))),
+  ]);
+}

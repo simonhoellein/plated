@@ -4,7 +4,11 @@
 
 plated keeps every recipe as one file in a folder, `~/Documents/plated` unless you pick another one in **Settings → Recipe folder**. The file is named after the title, for example `Rezept.plated.json`, and gets renamed when the title changes. If two recipes share a title, the second file becomes `Rezept 2.plated.json`.
 
+The categories, units and card style are stored in the folder as well, in `plated-library.json`. Whoever opens the folder, for example through Syncthing, gets the same ones. On the first start after an update, plated writes your current ones there.
+
 The app watches the folder. A recipe added or changed by Syncthing, Nextcloud or a text editor shows up right away. If the recipe you have open changes on disk while you have no unsaved edits, plated loads the new version and tells you.
+
+Instead of a local folder, plated can also work on a folder on your Nextcloud or another WebDAV server, so several people can edit the same recipes. [Nextcloud and WebDAV](nextcloud.md) explains how to connect, how conflicts work and how the login is protected.
 
 plated saves on its own, shortly after you stop typing and when you switch recipes or close the window. The top bar shows "Edited" until the save is done. A new recipe nobody has typed into is not saved at all.
 
@@ -108,7 +112,8 @@ The Style panel sets how every card looks. The recipes contain no styling, so a 
 - **App language**: German or English. The card language is separate and lives in Style.
 - **Author**: your name for the card header.
 - **Recipe folder**: where the recipe files live.
-- **Categories**: rename them in place, pick a colour with the round swatch, change the order with the arrows or add new ones. A new category gets the next unused colour. Removing a category that recipes use asks where those recipes should go. The default colours all have at least 4.6:1 contrast to the white text of the card tag; keep new colours dark enough for that too.
+- **Share**: connect the library to a Nextcloud or WebDAV server, see [Nextcloud and WebDAV](nextcloud.md). While connected, this section shows the server, the sync status and any conflicts, with buttons to sync now and to disconnect.
+- **Categories**: these, the units and the style belong to the recipe folder, so they change when you switch folders. Rename them in place, pick a colour with the round swatch, change the order with the arrows or add new ones. A new category gets the next unused colour. Removing a category that recipes use asks where those recipes should go. The default colours all have at least 4.6:1 contrast to the white text of the card tag; keep new colours dark enough for that too.
 - **Units**: the unit suggestions for the ingredient table. **Restore defaults** brings back g, kg, ml, l, TL, EL, Prise, Stk and Pck.
 
 ## Keyboard shortcuts
