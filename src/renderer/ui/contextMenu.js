@@ -50,7 +50,7 @@ function isTypeahead(e) {
 }
 
 // Opens below the anchor rect, or above it when there is more room there; scrolls if neither fits.
-function placeAtAnchor(menu, anchor) {
+export function placeAtAnchor(menu, anchor) {
   const margin = 6;
   const gap = 4;
   const { innerWidth: vw, innerHeight: vh } = window;

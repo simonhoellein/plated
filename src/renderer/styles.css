@@ -1865,6 +1865,39 @@ input.title-input {
   color: var(--ing-amount, #f5a37a);
 }
 
+.unit-field {
+  position: relative;
+  min-width: 0;
+}
+
+.ing-row .unit-field input {
+  width: 100%;
+  padding-right: 24px !important;
+}
+
+button.unit-suggestions-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 24px;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted);
+}
+
+button.unit-suggestions-toggle .ico {
+  width: 12px;
+  height: 12px;
+}
+
+.unit-suggestions .ctx-item[aria-selected='true'],
+.unit-suggestions .ctx-item:hover {
+  background: var(--ui-hover);
+}
+
 .grip {
   display: grid;
   place-items: center;

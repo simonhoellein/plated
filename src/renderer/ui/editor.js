@@ -9,6 +9,7 @@ import { cardStrings } from '../../shared/i18n.js';
 import { parseIngredientText, customUnits } from '../../shared/units.js';
 import { pasteDialog } from './dialogs.js';
 import { enhanceSelect } from './select.js';
+import { closeUnitSuggestions, unitSuggestions } from './unitSuggestions.js';
 
 const root = () => document.getElementById('editor');
 
@@ -239,7 +240,8 @@ function ingredientRow(item, g, i, mode) {
   return h('div', { class: 'row ing-row table', dataset: { row: `ing:${g}:${i}` } },
     grip,
     input(`${base}.amount`, { class: 'amount', placeholder: t('editor.amount'), 'aria-label': t('editor.amount'), maxlength: 24 }),
-    input(`${base}.unit`, { class: 'unit', list: 'unitList', placeholder: t('editor.unit'), 'aria-label': t('editor.unit'), maxlength: 24, spellcheck: 'false' }),
+    unitSuggestions(input(`${base}.unit`, { class: 'unit', placeholder: t('editor.unit'), 'aria-label': t('editor.unit'), maxlength: 24, spellcheck: 'false' }),
+      () => [...document.getElementById('unitList').options].map((option) => option.value)),
     input(`${base}.name`, { placeholder: t('editor.ingredient'), 'aria-label': t('editor.ingredient') }),
     remove);
 }
@@ -346,6 +348,7 @@ function emptyState() {
 }
 
 export function rebuild() {
+  closeUnitSuggestions();
   const el = root();
   const scroll = el.scrollTop;
   if (!state.recipe) {
@@ -452,7 +455,7 @@ function onKeydown(event) {
       event.preventDefault();
       focusPath(i > 0 ? `ing.${g}.${i - 1}.name` : `ing.${g}.0.${first}`);
       mutate('ing', (rec) => rec.ingredients.groups[g].items.splice(i, 1));
-    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.target.tagName === 'INPUT' && !event.target.getAttribute('list')) {
+    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.target.tagName === 'INPUT' && p[3] !== 'unit') {
       const j = event.key === 'ArrowDown' ? i + 1 : i - 1;
       const next = root().querySelector(`[data-path="ing.${g}.${j}.${p[3]}"]`);
       if (next) {
