@@ -1,7 +1,7 @@
 import { h, fill, icon, iconButton } from '../lib/dom.js';
-import { state, updateSettings, on, saveOther, emit } from '../lib/store.js';
+import { state, updateSettings, on, updateRecipe, emit } from '../lib/store.js';
 import { api } from '../lib/api.js';
-import { categoryId, nextCategoryColor, normalizeRecipe } from '../../shared/model.js';
+import { categoryId, nextCategoryColor } from '../../shared/model.js';
 import { DEFAULT_UNITS, normalizeUnits } from '../../shared/units.js';
 import { chooseDialog, toast } from './dialogs.js';
 import { updateUnitList } from './editor.js';
@@ -29,7 +29,11 @@ async function removeCategory(index) {
     });
     if (target === null) return;
     try {
-      for (const e of users) await saveOther(normalizeRecipe({ ...e.recipe, category: target }));
+      for (const e of users) {
+        await updateRecipe(e.recipe.id, 'category', (r) => {
+          r.category = target;
+        });
+      }
     } catch (err) {
       toast(t('toast.error', { error: err.message }), 'error');
       return;

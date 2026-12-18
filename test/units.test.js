@@ -30,7 +30,7 @@ test('free units, ranges, fractions and bullets', () => {
   assert.deepEqual(parse('4 Stangen Staudensellerie'), { amount: '4', unit: 'Stangen', name: 'Staudensellerie' });
   assert.deepEqual(parse('2-3 Zehen Knoblauch'), { amount: '2–3', unit: 'Zehen', name: 'Knoblauch' });
   assert.deepEqual(parse('½ TL Salz'), { amount: '½', unit: 'TL', name: 'Salz' });
-  assert.deepEqual(parse('• Rote Linsen'), { amount: '', unit: '', name: 'Rote Linsen' });
+  assert.deepEqual(parse('• Zutat ohne Menge'), { amount: '', unit: '', name: 'Zutat ohne Menge' });
   assert.deepEqual(parse('- 1 Nelke'), { amount: '1', unit: '', name: 'Nelke' });
 });
 

@@ -17,7 +17,6 @@ function setPrint(patch, rebuild = false) {
 
 function selectionChanged() {
   emit('print-selection');
-  buildPrintPanel();
 }
 
 async function loadPrinters() {
@@ -59,10 +58,11 @@ function recipeList() {
   return out;
 }
 
-async function run(kind) {
+// Prints or exports the given recipes, by default the ones selected in the Print panel.
+export async function runJob(kind, recipes = null) {
   const t = state.t;
   await saveNow();
-  const recipes = printRecipes();
+  recipes = recipes || printRecipes();
   if (!recipes.length) {
     toast(t('print.nothing'), 'error');
     return;
@@ -96,7 +96,7 @@ export function summaryText({ pages, papers, duplex }) {
 
 export function exportCurrent() {
   if (state.recipe && !state.printSelection.size) state.printSelection.add(state.recipe.id);
-  return run('pdf');
+  return runJob('pdf');
 }
 
 export function buildPrintPanel() {
@@ -168,8 +168,8 @@ export function buildPrintPanel() {
 
     summaryEl,
     h('div', { class: 'print-actions' },
-      h('button', { type: 'button', class: 'primary', disabled: !n, onclick: () => run('print') }, icon('print'), t('print.print')),
-      h('button', { type: 'button', disabled: !n, onclick: () => run('pdf') }, icon('pdf'), t('print.exportPdf'))),
+      h('button', { type: 'button', class: 'primary', disabled: !n, onclick: () => runJob('print') }, icon('print'), t('print.print')),
+      h('button', { type: 'button', disabled: !n, onclick: () => runJob('pdf') }, icon('pdf'), t('print.exportPdf'))),
     n > 1 ? h('label', { class: 'check', style: { marginTop: '12px' } }, h('input', { type: 'checkbox', checked: p.separate, onchange: (e) => setPrint({ separate: e.target.checked }) }), t('print.separate')) : null,
     h('label', { class: 'check', style: { marginTop: n > 1 ? '0' : '12px' } }, h('input', { type: 'checkbox', checked: p.openAfter, onchange: (e) => setPrint({ openAfter: e.target.checked }) }), t('print.openAfter')),
   );
@@ -183,5 +183,9 @@ document.addEventListener('print-summary', (e) => {
 });
 
 on('library', () => {
+  if (state.panel === 'print') buildPrintPanel();
+});
+
+on('print-selection', () => {
   if (state.panel === 'print') buildPrintPanel();
 });

@@ -39,9 +39,9 @@ test('normalizeRecipe migrates older shapes and drops invalid values', () => {
 
 test('empty sections are left off the card, so a recipe can have Zutaten only', () => {
   const r = createRecipe({
-    ingredients: { mode: 'list', groups: [{ title: 'Leer', items: [{ name: ' ' }] }, { title: '', items: [{ name: 'Rote Linsen' }] }] },
+    ingredients: { mode: 'list', groups: [{ title: 'Leer', items: [{ name: ' ' }] }, { title: '', items: [{ name: 'Zutat ohne Menge' }] }] },
   });
-  assert.deepEqual(filledIngredientGroups(r), [{ title: '', items: [{ amount: '', unit: '', name: 'Rote Linsen' }] }]);
+  assert.deepEqual(filledIngredientGroups(r), [{ title: '', items: [{ amount: '', unit: '', name: 'Zutat ohne Menge' }] }]);
   assert.deepEqual(filledSteps(r), []);
 });
 
@@ -56,12 +56,12 @@ test('baking stages only count on baking recipes', () => {
 test('sortRecipes follows the category order, then the title', () => {
   const cats = [{ id: 'mains', name: 'Hauptgerichte' }, { id: 'desserts', name: 'Desserts' }];
   const list = [
-    { title: 'Zimtschnecken', category: 'desserts' },
-    { title: 'Apfelstrudel', category: 'desserts' },
-    { title: 'Daal', category: 'mains' },
-    { title: 'Brot', category: 'gone' },
+    { title: 'Dessert B', category: 'desserts' },
+    { title: 'Dessert A', category: 'desserts' },
+    { title: 'Hauptgericht', category: 'mains' },
+    { title: 'Rezept', category: 'gone' },
   ].map(normalizeRecipe);
-  assert.deepEqual(sortRecipes(list, cats).map((r) => r.title), ['Daal', 'Apfelstrudel', 'Zimtschnecken', 'Brot']);
+  assert.deepEqual(sortRecipes(list, cats).map((r) => r.title), ['Hauptgericht', 'Dessert A', 'Dessert B', 'Rezept']);
 });
 
 test('categories: defaults, cleaning, colours and unique ids', () => {
@@ -79,10 +79,10 @@ test('categories: defaults, cleaning, colours and unique ids', () => {
 });
 
 test('file names follow the title and stay inside the folder', () => {
-  assert.equal(safeFileName('Demi Glace / Jus'), 'Demi Glace - Jus');
+  assert.equal(safeFileName('Rezept / Variante'), 'Rezept - Variante');
   assert.equal(safeFileName('../../etc/passwd'), '-..-etc-passwd');
   assert.equal(safeFileName('   '), 'Rezept');
-  assert.equal(recipeFileName({ title: 'Kaiserschmarrn' }, ' 2'), 'Kaiserschmarrn 2.plated.json');
+  assert.equal(recipeFileName({ title: 'Rezept' }, ' 2'), 'Rezept 2.plated.json');
 });
 
 test('category tags get readable text', () => {

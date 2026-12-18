@@ -25,7 +25,6 @@
     "productName": "plated",
     "files": [
       "src/**/*",
-      "examples/**/*",
       "package.json"
     ],
     "mac": {

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { loadSettings, updateSettings } from './settings.js';
 import {
-  openLibrary, libraryDir, listRecipes, saveRecipe, saveRecipeSync, deleteRecipe, importFiles, watchLibrary, stopWatching,
+  openLibrary, libraryDir, listRecipes, saveRecipe, saveRecipeSync, deleteRecipe, importFiles, watchLibrary, stopWatching, recipePath,
 } from './library.js';
 import { runPrintJob } from './printing.js';
 import { ensureDesktopIntegration } from './desktop.js';
@@ -70,14 +70,6 @@ handle('library:import', async () => {
   notifyLibrary();
   return imported;
 });
-// The recipes from the Word template days, shipped in examples/.
-handle('library:examples', async () => {
-  const folder = path.join(here, '..', '..', 'examples');
-  const files = (await fs.readdir(folder)).filter((f) => f.endsWith(RECIPE_EXT)).map((f) => path.join(folder, f));
-  const imported = await importFiles(files, { skipExisting: true });
-  notifyLibrary();
-  return imported;
-});
 handle('library:choose', async () => {
   const settings = await loadSettings();
   const res = await dialog.showOpenDialog(mainWindow, {
@@ -87,6 +79,11 @@ handle('library:choose', async () => {
   if (res.canceled || !res.filePaths.length) return null;
   await useLibrary(res.filePaths[0]);
   return updateSettings({ libraryPath: libraryDir() });
+});
+// recipePath() only accepts a recipe file name inside the recipe folder.
+handle('library:revealFile', (name) => {
+  shell.showItemInFolder(recipePath(name));
+  return true;
 });
 handle('library:reveal', async () => {
   const error = await shell.openPath(libraryDir());

@@ -42,6 +42,10 @@ function markOwn(name) {
   ownWrites.set(name, Date.now());
 }
 
+export function recipePath(name) {
+  return resolve(name);
+}
+
 export async function listRecipes() {
   if (!dir) return { recipes: [], errors: [] };
   const recipes = [];
@@ -78,8 +82,8 @@ function readId(file) {
   }
 }
 
-// The file follows the title: "Kaiserschmarrn.plated.json". A title used by another recipe
-// gets a number, "Kaiserschmarrn 2.plated.json".
+// The file follows the title: "Rezept.plated.json". A title used by another recipe
+// gets a number, "Rezept 2.plated.json".
 function targetName(recipe, current) {
   for (let n = 1; n < 1000; n += 1) {
     const name = recipeFileName(recipe, n === 1 ? '' : ` ${n}`);
@@ -144,14 +148,12 @@ export async function deleteRecipe(name) {
 }
 
 // A file whose recipe id is already in the library gets a new id, so it becomes a copy.
-// With skipExisting it is left out instead (loading the examples twice).
-export async function importFiles(paths, { skipExisting = false } = {}) {
+export async function importFiles(paths) {
   const { recipes } = await listRecipes();
   const ids = new Set(recipes.map((r) => r.recipe.id));
   const imported = [];
   for (const source of paths) {
     const recipe = normalizeRecipe(JSON.parse(await fs.readFile(source, 'utf8')));
-    if (ids.has(recipe.id) && skipExisting) continue;
     if (ids.has(recipe.id)) recipe.id = uid();
     ids.add(recipe.id);
     imported.push(await saveRecipe({ recipe, file: null }));

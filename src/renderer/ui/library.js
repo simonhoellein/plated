@@ -1,8 +1,12 @@
 import { h, fill, icon, iconButton } from '../lib/dom.js';
-import { state, on, select, newRecipe, setOrderProvider, updateSettings } from '../lib/store.js';
+import { state, on, emit, entry, select, newRecipe, setOrderProvider, updateSettings } from '../lib/store.js';
 import { sortRecipes, categoryName, categoryColor, recipeTitle, searchText } from '../../shared/model.js';
 import { api } from '../lib/api.js';
 import { toast } from './dialogs.js';
+import { openContextMenu } from './contextMenu.js';
+import {
+  confirmDelete, duplicate, rename, setCategory, setType, printOnly, togglePrint, exportPdf, reveal,
+} from './actions.js';
 
 const root = () => document.getElementById('panel-recipes');
 let listEl = null;
@@ -27,16 +31,17 @@ function sorted() {
   return sortRecipes(filtered(), state.settings.categories, (e) => e.recipe);
 }
 
+let renaming = null;
+
 export function renderList() {
-  if (!listEl) return;
+  if (!listEl || renaming) return;
   const t = state.t;
+  const focusedId = listEl.contains(document.activeElement) ? document.activeElement.closest('.recipe-item')?.dataset.id : null;
   const entries = sorted();
   countEl.textContent = String(state.library.filter((e) => e.file || e.recipe.id === state.currentId).length);
   listEl.replaceChildren();
   if (!state.library.length) {
-    listEl.append(h('div', { class: 'library-empty' },
-      h('div', {}, t('library.empty')),
-      h('button', { type: 'button', onclick: loadExamples }, icon('file'), t('library.examples'))));
+    listEl.append(h('div', { class: 'library-empty' }, t('library.empty')));
     return;
   }
   if (!entries.length) {
@@ -65,15 +70,126 @@ export function renderList() {
     }, icon(recipe.type === 'baking' ? 'whisk' : 'pot'), h('span', { class: 'txt' }, h('strong', {}, title || t('state.untitled')), h('small', {}, sub))));
   }
   listEl.querySelector('.recipe-item.active')?.scrollIntoView({ block: 'nearest' });
+  if (focusedId) itemEl(focusedId)?.focus({ preventScroll: true });
 }
 
-async function loadExamples() {
-  try {
-    const list = await api.importExamples();
-    toast(state.t('toast.imported', { n: list.length }), 'success');
-  } catch (err) {
-    toast(state.t('toast.error', { error: err.message }), 'error');
-  }
+function itemEl(id) {
+  return listEl?.querySelector(`.recipe-item[data-id="${CSS.escape(id)}"]`) || null;
+}
+
+function recipeOf(id) {
+  return id === state.currentId && state.recipe ? state.recipe : entry(id)?.recipe;
+}
+
+// Renames in place: the list row turns into a text field. Enter or leaving the field keeps
+// the new title, Escape cancels.
+export function startRename(id) {
+  const btn = itemEl(id);
+  const recipe = recipeOf(id);
+  if (!btn || !recipe) return;
+  const t = state.t;
+  renaming = id;
+  const input = h('input', {
+    type: 'text',
+    class: 'rename-input',
+    value: recipe.title,
+    placeholder: t('state.untitled'),
+    'aria-label': t('ctx.renameLabel'),
+    maxlength: 200,
+  });
+  const row = h('div', { class: 'recipe-item renaming', style: btn.getAttribute('style') ? { cssText: btn.getAttribute('style') } : null },
+    icon(recipe.type === 'baking' ? 'whisk' : 'pot'), input);
+  btn.replaceWith(row);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (commit) => {
+    if (done) return;
+    done = true;
+    renaming = null;
+    if (commit) rename(id, input.value);
+    renderList();
+    itemEl(id)?.focus({ preventScroll: true });
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') finish(false);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
+function menuItems(id) {
+  const t = state.t;
+  const e = entry(id);
+  const recipe = recipeOf(id);
+  const cats = state.settings.categories;
+  const known = cats.some((c) => c.id === recipe.category);
+  const inPrint = state.printSelection.has(id);
+  const typeItem = (type) => ({ label: t(`type.${type}`), checked: recipe.type === type, onSelect: () => setType(id, type) });
+  return [
+    id !== state.currentId ? { label: t('ctx.open'), icon: 'file', onSelect: () => select(id) } : null,
+    { label: t('ctx.rename'), icon: 'edit', shortcut: 'F2', onSelect: () => startRename(id) },
+    {
+      label: t('ctx.category'),
+      icon: 'tag',
+      submenu: [
+        ...cats.map((c) => ({ label: c.name, swatch: c.color, checked: recipe.category === c.id, onSelect: () => setCategory(id, c.id) })),
+        { label: t('editor.noCategory'), swatch: '', checked: !known, onSelect: () => setCategory(id, '') },
+        'separator',
+        { label: t('editor.editCategories'), onSelect: () => emit('open-panel', 'settings') },
+      ],
+    },
+    { label: t('ctx.type'), icon: recipe.type === 'baking' ? 'whisk' : 'pot', submenu: [typeItem('cooking'), typeItem('baking')] },
+    { label: t('ctx.duplicate'), icon: 'copy', onSelect: () => duplicate(id) },
+    'separator',
+    { label: t('ctx.print'), icon: 'print', onSelect: () => printOnly(id) },
+    { label: t(inPrint ? 'ctx.removeFromPrint' : 'ctx.addToPrint'), icon: inPrint ? 'minus' : 'plus', onSelect: () => togglePrint(id) },
+    { label: t('ctx.exportPdf'), icon: 'pdf', onSelect: () => exportPdf(id) },
+    'separator',
+    { label: t('ctx.reveal'), icon: 'folder', disabled: !e?.file, onSelect: () => reveal(id) },
+    'separator',
+    { label: t('ctx.delete'), icon: 'trash', danger: true, shortcut: t('ctx.deleteKey'), onSelect: () => confirmDelete(id) },
+  ].filter(Boolean);
+}
+
+function showMenu(btn, x, y, byKeyboard) {
+  const id = btn.dataset.id;
+  btn.classList.add('ctx-target');
+  openContextMenu({
+    x,
+    y,
+    items: menuItems(id),
+    label: state.t('ctx.menuLabel', { title: recipeTitle(recipeOf(id), state.t('state.untitled')) }),
+    returnFocus: byKeyboard ? btn : null,
+    byKeyboard,
+    onClose: () => itemEl(id)?.classList.remove('ctx-target'),
+  });
+}
+
+function onContextMenu(e) {
+  const btn = e.target.closest('.recipe-item[data-id]');
+  if (!btn) return;
+  e.preventDefault();
+  showMenu(btn, e.clientX, e.clientY, false);
+}
+
+function onListKeydown(e) {
+  const btn = e.target.closest('.recipe-item[data-id]');
+  if (!btn || e.target !== btn) return;
+  const id = btn.dataset.id;
+  if (e.key === 'F2') startRename(id);
+  else if (e.key === 'Delete') confirmDelete(id);
+  else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+    const r = btn.getBoundingClientRect();
+    showMenu(btn, r.left + 24, r.bottom - 4, true);
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const items = [...listEl.querySelectorAll('.recipe-item[data-id]')];
+    items[items.indexOf(btn) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus();
+  } else return;
+  e.preventDefault();
 }
 
 async function importFiles() {
@@ -132,7 +248,7 @@ export function buildLibrary() {
   h('option', { value: '__none', selected: f.category === '__none' }, t('library.noCategory')));
 
   countEl = h('span', { class: 'badge' });
-  listEl = h('div', { class: 'recipe-list', role: 'list' });
+  listEl = h('div', { class: 'recipe-list', role: 'list', oncontextmenu: onContextMenu, onkeydown: onListKeydown });
 
   fill(root(),
     h('header', { class: 'panel-head row' },

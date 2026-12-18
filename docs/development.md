@@ -18,7 +18,6 @@ src/preload.cjs    Bridge between the windows and the main process
 src/renderer/      Interface (app.js, ui/), card renderer (lib/render.js, card.css) and the print page
 src/shared/        Logic used by both processes and the tests
 src/assets/        App icon and mark
-examples/          The four recipes of the Word template, also loaded by "Load the example recipes"
 input/             The Word template and its PDFs, kept locally as the design reference (ignored by git)
 test/              Unit tests
 scripts/           Maintenance scripts, such as the icon render (npm run icon)

@@ -267,13 +267,19 @@ export function newRecipe() {
   emit('focus-title');
 }
 
-export async function duplicateRecipe() {
-  if (!state.recipe) return;
-  await saveNow();
+// The working copy for the open recipe, the stored one otherwise.
+function recipeById(id) {
+  return id === state.currentId && state.recipe ? state.recipe : entry(id)?.recipe || null;
+}
+
+export async function duplicateRecipe(id = state.currentId) {
+  const source = recipeById(id);
+  if (!source) return;
+  if (id === state.currentId) await saveNow();
   const copy = normalizeRecipe({
-    ...JSON.parse(JSON.stringify(state.recipe)),
+    ...JSON.parse(JSON.stringify(source)),
     id: uid(),
-    title: `${recipeTitle(state.recipe, state.t('state.untitled'))} (2)`,
+    title: `${recipeTitle(source, state.t('state.untitled'))} (2)`,
     created: today(),
   });
   const res = await api.saveRecipe({ recipe: copy, file: null });
@@ -283,22 +289,41 @@ export async function duplicateRecipe() {
   emit('focus-title');
 }
 
-export async function deleteCurrent() {
-  if (!state.recipe) return null;
-  const e = entry(state.currentId);
-  const title = recipeTitle(state.recipe, state.t('state.untitled'));
+// Moves the recipe's file to the trash. Deleting the open recipe opens its neighbour in the list.
+export async function deleteRecipe(id = state.currentId) {
+  const e = entry(id);
+  if (!e) return;
+  const current = id === state.currentId;
   const list = visibleOrder();
-  const index = list.indexOf(state.currentId);
-  scheduleSave.cancel();
-  if (e?.file) await api.deleteRecipe(e.file);
+  const index = list.indexOf(id);
+  if (current) scheduleSave.cancel();
+  if (e.file) await api.deleteRecipe(e.file);
   state.library = state.library.filter((x) => x !== e);
-  state.printSelection.delete(state.currentId);
-  state.saveState = 'saved';
-  state.currentId = null;
-  const remaining = list.filter((id) => id !== e?.recipe.id);
-  select(remaining[Math.min(index, remaining.length - 1)] || null);
+  state.printSelection.delete(id);
+  if (current) {
+    state.saveState = 'saved';
+    state.currentId = null;
+    const remaining = list.filter((x) => x !== id);
+    select(remaining[Math.min(index, remaining.length - 1)] || null);
+  }
   emit('library');
-  return title;
+}
+
+// Changes a recipe from outside the editor (list context menu, category moves in the
+// settings). The open recipe goes through undo and autosave; others are saved right away.
+export async function updateRecipe(id, key, fn) {
+  if (id === state.currentId && state.recipe) {
+    mutate(key, fn);
+    return;
+  }
+  const e = entry(id);
+  if (!e) return;
+  const recipe = normalizeRecipe(JSON.parse(JSON.stringify(e.recipe)));
+  fn(recipe);
+  const res = await api.saveRecipe({ recipe, file: e.file });
+  e.file = res.file;
+  e.recipe = res.recipe;
+  emit('library');
 }
 
 // Set by the library panel: the ids in the order they are shown.
@@ -308,20 +333,4 @@ export function setOrderProvider(fn) {
 }
 export function visibleOrder() {
   return orderProvider();
-}
-
-// Saves a recipe that is not the one being edited (category moves in the settings).
-export async function saveOther(recipe) {
-  if (recipe.id === state.currentId) {
-    state.recipe = recipe;
-    change('category', { structure: true });
-    emit('recipe:replaced');
-    return;
-  }
-  const e = entry(recipe.id);
-  const res = await api.saveRecipe({ recipe, file: e?.file || null });
-  if (e) {
-    e.file = res.file;
-    e.recipe = res.recipe;
-  }
 }
