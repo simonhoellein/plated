@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "id": "3f0a8a52-6a3e-4a0e-9f43-1b0c1f4f7a02",
+  "title": "Demi Glace / Jus",
+  "type": "cooking",
+  "category": "sauces",
+  "portions": {
+    "amount": "",
+    "label": ""
+  },
+  "created": "2026-12-17",
+  "updated": "2026-12-17",
+  "ingredients": {
+    "mode": "table",
+    "groups": [
+      {
+        "title": "",
+        "items": [
+          {
+            "amount": "2",
+            "unit": "",
+            "name": "Karotten"
+          },
+          {
+            "amount": "0.5",
+            "unit": "",
+            "name": "Knollensellerie"
+          },
+          {
+            "amount": "4",
+            "unit": "Stangen",
+            "name": "Staudensellerie"
+          },
+          {
+            "amount": "500",
+            "unit": "g",
+            "name": "Pilze"
+          },
+          {
+            "amount": "1",
+            "unit": "Stange",
+            "name": "Lauch"
+          },
+          {
+            "amount": "3",
+            "unit": "",
+            "name": "Zwiebeln"
+          },
+          {
+            "amount": "1",
+            "unit": "TL",
+            "name": "Schwarzer Pfeffer"
+          },
+          {
+            "amount": "1",
+            "unit": "TL",
+            "name": "Koriandersaat"
+          },
+          {
+            "amount": "1",
+            "unit": "TL",
+            "name": "Wacholderbeeren"
+          },
+          {
+            "amount": "1",
+            "unit": "",
+            "name": "Nelke"
+          },
+          {
+            "amount": "2",
+            "unit": "EL",
+            "name": "Sojasauce"
+          },
+          {
+            "amount": "2",
+            "unit": "EL",
+            "name": "Ketjab Manis"
+          },
+          {
+            "amount": "1",
+            "unit": "EL",
+            "name": "Tomatenmark"
+          },
+          {
+            "amount": "1",
+            "unit": "EL",
+            "name": "Miso Paste"
+          },
+          {
+            "amount": "6",
+            "unit": "Stangen",
+            "name": "Petersilie"
+          },
+          {
+            "amount": "4",
+            "unit": "Zweige",
+            "name": "Thymian"
+          },
+          {
+            "amount": "4",
+            "unit": "",
+            "name": "Lorbeerblätter"
+          },
+          {
+            "amount": "1",
+            "unit": "l",
+            "name": "Gemüsebrühe"
+          },
+          {
+            "amount": "0.5",
+            "unit": "l",
+            "name": "Rotwein"
+          },
+          {
+            "amount": "0.5",
+            "unit": "l",
+            "name": "Portwein"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "text": "Gemüse Würfeln, Lauch & S. Sellerie in Scheiben schneiden",
+      "breakBefore": false
+    },
+    {
+      "text": "Öl in einem Topf oder Bräter heiß werden lassen",
+      "breakBefore": false
+    },
+    {
+      "text": "Gemüse Rösten:\nSellerie & Möhren (10‘); Pilze, Zwiebeln, S. Sellerie, Lauch (5‘)",
+      "breakBefore": false
+    },
+    {
+      "text": "Gewürze hinzufüge & anrösten, Misopaste & Tomatenmark (2‘)",
+      "breakBefore": false
+    },
+    {
+      "text": "Ablöschen mit hälfte von Weinen, Bodensatz lösen, reduzieren",
+      "breakBefore": false
+    },
+    {
+      "text": "Restliche Weine hinzugeben und mit Brühe aufgießen so das alles bedeckt ist",
+      "breakBefore": false
+    },
+    {
+      "text": "Kräuter hinzufügen",
+      "breakBefore": false
+    },
+    {
+      "text": "langsam aufkochen, leicht sieden lassen (min 1h)",
+      "breakBefore": false
+    },
+    {
+      "text": "Durch ein Sieb geben und Flüssigkeit auffangen",
+      "breakBefore": false
+    },
+    {
+      "text": "Sauce auf ca. die Hälfte reduzieren, abschmecken mit Salz, Pfeffer, Ketjab Manis & Soja Sauce",
+      "breakBefore": false
+    },
+    {
+      "text": "Mit Speisestärke abbinden",
+      "breakBefore": false
+    }
+  ],
+  "baking": {
+    "stages": []
+  },
+  "notes": "",
+  "breaks": {
+    "beforeIngredients": false,
+    "beforeSteps": true,
+    "beforeNotes": false
+  }
+}

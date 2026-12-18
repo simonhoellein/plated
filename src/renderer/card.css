@@ -1,0 +1,274 @@
+/* The recipe card. Used by the preview and the print page, so the PDF matches the preview.
+   Lengths are in mm and pt like in the Word template. The variables come from the style
+   (src/shared/style.js) through applyStyle() in lib/render.js.
+   Spacing between blocks is always padding-top, never margins: the paginator adds up the
+   block heights and drops the padding of a block that starts a page (.at-top). */
+
+.card-page {
+  --c-text: #000;
+  --c-primary: #156082;
+  --c-accent: #e97132;
+  --c-muted: color-mix(in srgb, var(--c-text) 72%, #fff);
+  --fs-title: 36pt;
+  --fs-meta: 9pt;
+  --fs-heading: 14pt;
+  --fs-body: 11pt;
+  --fs-notes: 10pt;
+  --amount-col: 20mm;
+
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  color: var(--c-text);
+  font-family: var(--c-font), 'Absans', sans-serif;
+  font-size: var(--fs-body);
+  font-weight: 400;
+  line-height: 1.3;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+  print-color-adjust: exact;
+}
+
+.card-content {
+  position: absolute;
+}
+
+.card-content > * {
+  break-inside: avoid;
+}
+
+.card-content > .at-top {
+  padding-top: 0 !important;
+}
+
+/* Title with the rule of the template */
+.c-title {
+  margin: 0;
+  padding-bottom: 1.5pt;
+  border-bottom: 0.5pt solid var(--c-primary);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.33;
+  letter-spacing: 0.02em;
+  overflow-wrap: break-word;
+}
+
+.c-title.fit {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Category · portions · author · date */
+.c-meta {
+  padding: 7pt 0 2pt;
+  color: var(--c-primary);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+.c-meta .dot {
+  padding: 0 0.45em;
+  opacity: 0.55;
+}
+
+/* Category tag in the upper right corner of the first page */
+.c-tag {
+  position: absolute;
+  padding: 1.4pt 5.5pt 1.2pt;
+  border-radius: 20pt;
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font-size: calc(var(--fs-meta) - 1pt);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Baking stages: an oven symbol and the settings in one line per stage */
+.c-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5pt 9pt;
+  padding-top: 3pt;
+  font-size: calc(var(--fs-body) * 0.91);
+  line-height: 1.3;
+}
+
+.c-stage.first {
+  padding-top: 4pt;
+}
+
+.c-stage .num {
+  min-width: 1.1em;
+  margin-right: -5pt;
+  color: var(--c-accent);
+  font-weight: 700;
+}
+
+.c-stage .v {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5pt;
+  white-space: nowrap;
+}
+
+.c-stage .v.mode {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.c-stage svg {
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  fill: none;
+  stroke: var(--c-primary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.c-stage .note {
+  color: var(--c-muted);
+}
+
+/* Section headings: Zutaten: / Zubereitung: / Tipps: */
+.c-heading {
+  padding-top: 19pt;
+  padding-bottom: 7pt;
+  font-size: var(--fs-heading);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+.c-heading.lead {
+  padding-top: 6pt;
+}
+
+.c-group {
+  padding-top: 6pt;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+.c-group.table {
+  padding-left: calc(var(--amount-col) - 0.4mm);
+}
+
+.c-group.list {
+  padding-left: 12.7mm;
+}
+
+/* Ingredients with amounts: amount and unit right-aligned in their own column */
+.c-ing {
+  display: grid;
+  grid-template-columns: calc(var(--amount-col) - 4.2mm) 1fr;
+  column-gap: 3.8mm;
+  line-height: 1.6;
+}
+
+.c-ing .amt {
+  color: var(--c-accent);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Ingredients as a list: bullet at 6.35 mm, text at 12.7 mm. Steps: number at 5 mm, text at 12.5 mm. */
+.c-bullet,
+.c-step {
+  display: grid;
+}
+
+.c-bullet {
+  grid-template-columns: 6.35mm 1fr;
+  padding-left: 6.35mm;
+  line-height: 1.4;
+}
+
+.c-bullet .mark::before {
+  content: '';
+  display: inline-block;
+  width: 0.36em;
+  height: 0.36em;
+  margin-bottom: 0.12em;
+  border-radius: 50%;
+  background: var(--c-accent);
+  vertical-align: middle;
+}
+
+.c-step {
+  grid-template-columns: 7.5mm 1fr;
+  padding-top: 6pt;
+  padding-left: 5mm;
+  line-height: 1.4;
+}
+
+.c-step.lead {
+  padding-top: 1pt;
+}
+
+.c-step .mark {
+  color: var(--c-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.c-step .txt,
+.c-note {
+  white-space: pre-line;
+}
+
+.c-note {
+  padding-top: 4pt;
+  color: var(--c-muted);
+  font-size: var(--fs-notes);
+  line-height: 1.38;
+}
+
+.c-note.lead {
+  padding-top: 1pt;
+}
+
+/* Follow-on pages: running title and page number */
+.c-running {
+  position: absolute;
+  padding-bottom: 1.5pt;
+  border-bottom: 0.5pt solid var(--c-primary);
+  font-size: calc(var(--fs-meta) + 1pt);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.c-folio {
+  position: absolute;
+  font-size: calc(var(--fs-meta) + 1pt);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: pre;
+}
+
+/* Print sheets: one card, or two cards side by side */
+.sheet {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+
+.sheet > .card-page {
+  position: absolute;
+}
+
+.sheet .cut {
+  position: absolute;
+  width: 0;
+  border-left: 0.25pt solid #9a9aa2;
+}

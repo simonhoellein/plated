@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "id": "3f0a8a52-6a3e-4a0e-9f43-1b0c1f4f7a03",
+  "title": "Kaiserschmarrn",
+  "type": "cooking",
+  "category": "desserts",
+  "portions": {
+    "amount": "2",
+    "label": ""
+  },
+  "created": "2026-12-17",
+  "updated": "2026-12-17",
+  "ingredients": {
+    "mode": "table",
+    "groups": [
+      {
+        "title": "",
+        "items": [
+          {
+            "amount": "4",
+            "unit": "",
+            "name": "Eier"
+          },
+          {
+            "amount": "125",
+            "unit": "g",
+            "name": "Mehl"
+          },
+          {
+            "amount": "125",
+            "unit": "ml",
+            "name": "Milch"
+          },
+          {
+            "amount": "1",
+            "unit": "Prise",
+            "name": "Salz"
+          },
+          {
+            "amount": "1",
+            "unit": "TL",
+            "name": "Backpulver"
+          },
+          {
+            "amount": "40",
+            "unit": "g",
+            "name": "Zucker"
+          },
+          {
+            "amount": "40",
+            "unit": "g",
+            "name": "Butter (für die Pfanne)"
+          },
+          {
+            "amount": "80",
+            "unit": "g",
+            "name": "Rosinen (optional)"
+          },
+          {
+            "amount": "1",
+            "unit": "EL",
+            "name": "Puderzucker (zum bestreuen)"
+          }
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "text": "Eier trennen, Eigelb mit Mehl, Milch, Salz, Backpulver & Zucker verrühren",
+      "breakBefore": false
+    },
+    {
+      "text": "Eiweiß zu Eischnee schlagen und vorsichtig unter den Teig heben",
+      "breakBefore": false
+    },
+    {
+      "text": "2 EL Butter in eine Pfanne geben und bei mittlerer Temperatur einen knusprigen Pfannkuchen braten",
+      "breakBefore": false
+    },
+    {
+      "text": "Den Pfannkuchen wenden, die restliche Butter hinzufügen und nach dem Backen den Pfannkuchen in Stücke reißen und mit Puderzucker bestreuen",
+      "breakBefore": false
+    }
+  ],
+  "baking": {
+    "stages": []
+  },
+  "notes": "",
+  "breaks": {
+    "beforeIngredients": false,
+    "beforeSteps": false,
+    "beforeNotes": false
+  }
+}

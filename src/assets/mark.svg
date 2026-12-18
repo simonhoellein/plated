@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="214 176 668 712">
+  <defs>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff2d6"/><stop offset="1" stop-color="#12a383"/></linearGradient>
+    <mask id="cut"><rect x="0" y="0" width="1024" height="1024" fill="#fff"/><g transform="rotate(30 676 560)"><path d="M676 640C548 576 536 300 676 236C816 300 804 576 676 640Z" fill="#000"/><rect x="628" y="560" width="96" height="340" rx="48" fill="#000"/></g></mask>
+  </defs>
+  <g mask="url(#cut)"><g transform="rotate(-8 460 512)">
+    <path d="M280 206H620A40 40 0 0 1 660 246V766A40 40 0 0 1 620 806H280A40 40 0 0 1 240 766V246A40 40 0 0 1 280 206ZM318 268A22 22 0 0 0 318 312H510A22 22 0 0 0 510 268Z" fill="#e9e9ee" fill-rule="evenodd"/>
+  </g></g>
+  <g transform="rotate(30 676 560)">
+    <g fill="none" stroke="url(#mint)" stroke-width="22" stroke-linecap="round">
+      <path d="M676 600C574 548 566 330 676 282C786 330 778 548 676 600Z"/>
+      <path d="M676 600C626 548 622 350 676 282C730 350 726 548 676 600Z"/>
+    </g>
+    <rect x="644" y="586" width="64" height="282" rx="32" fill="url(#mint)"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+/* Bundled fonts, all under the SIL Open Font License (see README). Absans is the card font
+   of the Word template; Inter is the interface font; Space Grotesk sets the wordmark. */
+@import url("../../node_modules/@fontsource/absans/400.css");
+@import url("../../node_modules/@fontsource/inter/400.css");
+@import url("../../node_modules/@fontsource/inter/500.css");
+@import url("../../node_modules/@fontsource/inter/600.css");
+@import url("../../node_modules/@fontsource/inter/700.css");
+@import url("../../node_modules/@fontsource/space-grotesk/400.css");
+@import url("../../node_modules/@fontsource/space-grotesk/700.css");

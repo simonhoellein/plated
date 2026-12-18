@@ -1,0 +1,108 @@
+# Usage guide
+
+## The recipe folder
+
+plated keeps every recipe as one file in a folder, `~/Documents/plated` unless you pick another one in **Settings → Recipe folder**. The file is named after the title, for example `Kaiserschmarrn.plated.json`, and gets renamed when the title changes. If two recipes share a title, the second file becomes `Kaiserschmarrn 2.plated.json`.
+
+The app watches the folder. A recipe added or changed by Syncthing, Nextcloud or a text editor shows up right away. If the recipe you have open changes on disk while you have no unsaved edits, plated loads the new version and tells you.
+
+plated saves on its own, shortly after you stop typing and when you switch recipes or close the window. The top bar shows "Edited" until the save is done. A new recipe nobody has typed into is not saved at all.
+
+**Delete** moves the file to the system trash. Where there is no trash, for example on some network drives, the file goes to a hidden `.deleted` folder inside the recipe folder.
+
+The library footer has buttons to import `.plated.json` files from elsewhere and to open the folder in your file manager. An empty library also offers to load the example recipes.
+
+## The library
+
+The list on the left groups recipes by category, in the order the categories have in Settings. Each group shows the category colour, and each recipe has a bar in that colour. Recipes without a category come last. The search box looks at titles, ingredient names and group titles; press Enter to open the first match. The switch below it filters cooking or baking recipes, and the menu filters one category.
+
+The button next to the title hides the list to give the editor more room. The same button in the editor brings it back.
+
+## Writing a recipe
+
+### Title, category and portions
+
+The switch at the top makes the recipe a cooking or a baking recipe. The category menu lists your categories, with the colour of the chosen one next to it; its last entry opens the Settings to edit them.
+
+A title too long for one line gets smaller on the card until it fits, down to 12 pt. The button next to the title field switches this recipe to wrapping instead: the title keeps its full size and breaks onto more lines. A title that does not fit on one line even at 12 pt wraps in either mode, and the preview says so.
+
+Portions have an amount and a label. Without a label the card says "4 Portionen". With a label you can write "12 Stücke" or "1 Springform Ø 26 cm". A label without an amount prints on its own.
+
+### Baking stages
+
+Baking recipes have a Baking section. Each stage has:
+
+- a heat mode, picked from the oven symbols: Ober-/Unterhitze, Umluft, Heißluft, Oberhitze, Unterhitze, Grill, Umluft-Grill, Pizzastufe and Dampf
+- a temperature in °C
+- a duration in minutes or hours. A range like `35-40` prints as "35–40 min".
+- the rack, 1 to 5
+- preheating
+- a short note, for example "pro Schicht, bis goldbraun"
+
+**Baking stage** adds another one, for recipes that start hot and finish lower. The card shows one line per stage and numbers them when there are several. A stage without temperature, time, rack or note stays off the card.
+
+### Ingredients
+
+**With amounts** shows an amount, a unit and a name per row, like the table in the Word template. **Bullet list** shows only the name, like the Linsen Daal card.
+
+- Enter adds a row below and Backspace in an empty row removes it. The arrow keys move between rows.
+- The unit field suggests the units from Settings and every unit used in your recipes. Anything else can be typed in, such as "Stangen" or "Zweige". An empty unit is fine ("2 Karotten").
+- Drag a row by its handle on the left to move it, also into another group.
+- **Group** adds a group with its own subheading, such as "Teig" and "Füllung".
+- **Paste as text** takes a whole list. Each line like "250 g Butter" or "1 Prise Salz" becomes a row with amount, unit and name, and a line ending in a colon ("Teig:") starts a group. Pasting several lines straight into a row does the same.
+
+Empty rows never reach the card. A recipe without ingredients has no Zutaten section.
+
+### Steps
+
+Each step is one text field. Enter starts a new step at the cursor, Shift+Enter starts a new line inside the step. Backspace at the start of a step joins it with the one before. Pasting a numbered list into an empty step makes one step per line and drops the numbers.
+
+The page symbol next to a step starts that step on a new page.
+
+### Tips
+
+Text in the Tips field prints under "Tipps:" in a smaller, lighter type. A blank line starts a new paragraph.
+
+### Page breaks
+
+Recipes that do not fit on one page continue on the next one. plated keeps a heading together with its first row and never ends a page with a subheading. Every page of a longer recipe shows the page number, and the pages after the first one carry the title at the top.
+
+Under **Page breaks** you can start the ingredients, the method or the tips on a new page. The Demi Glace example uses this to put the method on page 2.
+
+### Undo
+
+Ctrl+Z and Ctrl+Shift+Z undo and redo edits of the open recipe. Typing in one field counts as one step until you pause or move to another field.
+
+## Style
+
+The Style panel sets how every card looks. The recipes contain no styling, so a change here changes all cards. While no recipe is open, the preview shows a sample recipe.
+
+- **Paper**: the card size and the margins in mm. The defaults are A5 with the margins of the Word template, except the bottom margin, which is 14 mm instead of 20 mm to leave room for the baking line.
+- **Type and colours**: the font (Absans, Inter, Space Grotesk or the name of any installed font) and the three colours: text, the title rule with the details line, and the amounts with the step numbers.
+- **Font sizes**: title, details line, headings, text and tips, in pt. The amount column is 20 mm wide and grows by itself for long amounts like "4 Stangen".
+- **Card header**: the category tag and the details under the title (portions, date, author), and the card language, German or English. The category appears as a tag in its colour in the upper right corner of the first page, in the top margin above the title. The author name comes from Settings, the date is the day the recipe was created.
+
+**Reset to the template** brings back the values of the Word template.
+
+## Settings
+
+- **App language**: German or English. The card language is separate and lives in Style.
+- **Author**: your name for the card header.
+- **Recipe folder**: where the recipe files live.
+- **Categories**: rename them in place, pick a colour with the round swatch, change the order with the arrows or add new ones. A new category gets the next unused colour. Removing a category that recipes use asks where those recipes should go. The default colours all have at least 4.6:1 contrast to the white text of the card tag; keep new colours dark enough for that too.
+- **Units**: the unit suggestions for the ingredient table. **Restore defaults** brings back g, kg, ml, l, TL, EL, Prise, Stk and Pck.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+N | New recipe |
+| Ctrl+D | Duplicate the recipe |
+| Ctrl+F | Search the recipes |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
+| Ctrl+E | Export a PDF |
+| Ctrl+P | Open the Print panel |
+| Ctrl+1, 2, 3 | Recipes, Style, Print |
+| Ctrl+, | Settings |
+
+On macOS use Cmd instead of Ctrl.
