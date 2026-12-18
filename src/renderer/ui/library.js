@@ -4,6 +4,7 @@ import { sortRecipes, categoryName, categoryColor, recipeTitle, searchText } fro
 import { api } from '../lib/api.js';
 import { toast } from './dialogs.js';
 import { openContextMenu } from './contextMenu.js';
+import { syncChip } from './sync.js';
 import {
   confirmDelete, duplicate, rename, setCategory, setType, printOnly, togglePrint, exportPdf, reveal,
 } from './actions.js';
@@ -12,6 +13,12 @@ const root = () => document.getElementById('panel-recipes');
 let listEl = null;
 let countEl = null;
 let searchEl = null;
+let footEl = null;
+
+// Local folder: the file manager. Nextcloud: its web interface. Plain WebDAV: nothing.
+function revealKind() {
+  return state.storage ? state.storage.reveal : 'folder';
+}
 
 function filtered() {
   const { q, type, category } = state.filter;
@@ -57,7 +64,7 @@ export function renderList() {
       listEl.append(h('div', { class: 'list-group' }, h('span', { class: 'cat-dot', style: { background: color || 'transparent' } }), h('span', {}, cat)));
     }
     const title = recipeTitle(recipe);
-    const sub = [t(`type.${recipe.type}`), recipe.portions.amount && `${recipe.portions.amount} ${recipe.portions.label || t('editor.portions')}`]
+    const sub = [t(`type.${recipe.type}`), recipe.portions.amount && `${recipe.portions.amount} ${recipe.portions.label || t('editor.portions')}`, recipe.owner]
       .filter(Boolean).join(' · ');
     listEl.append(h('button', {
       type: 'button',
@@ -149,7 +156,9 @@ function menuItems(id) {
     { label: t(inPrint ? 'ctx.removeFromPrint' : 'ctx.addToPrint'), icon: inPrint ? 'minus' : 'plus', onSelect: () => togglePrint(id) },
     { label: t('ctx.exportPdf'), icon: 'pdf', onSelect: () => exportPdf(id) },
     'separator',
-    { label: t('ctx.reveal'), icon: 'folder', disabled: !e?.file, onSelect: () => reveal(id) },
+    revealKind() === 'web'
+      ? { label: t('storage.openWeb'), icon: 'external', disabled: !e?.file, onSelect: () => reveal(id) }
+      : { label: t('ctx.reveal'), icon: 'folder', disabled: !e?.file || !revealKind(), onSelect: () => reveal(id) },
     'separator',
     { label: t('ctx.delete'), icon: 'trash', danger: true, shortcut: t('ctx.deleteKey'), onSelect: () => confirmDelete(id) },
   ].filter(Boolean);
@@ -259,15 +268,28 @@ export function buildLibrary() {
       h('div', { class: 'segmented' }, typeButtons),
       categorySelect),
     listEl,
-    h('footer', { class: 'library-foot' },
-      h('button', { type: 'button', class: 'grow', onclick: newRecipe }, icon('plus'), t('library.new')),
-      iconButton('import', t('library.import'), { onclick: importFiles }),
-      iconButton('folder', t('library.reveal'), { onclick: () => api.revealLibrary().catch((err) => toast(err.message, 'error')) })),
+    footEl = h('footer', { class: 'library-foot' }),
   );
+  renderFooter();
   renderList();
+}
+
+function renderFooter() {
+  if (!footEl) return;
+  const t = state.t;
+  const reveal = () => api.revealLibrary().catch((err) => toast(err.message, 'error'));
+  const kind = revealKind();
+  footEl.replaceChildren(...[
+    h('button', { type: 'button', class: 'grow', onclick: newRecipe }, icon('plus'), t('library.new')),
+    syncChip(),
+    iconButton('import', t('library.import'), { onclick: importFiles }),
+    kind === 'web' ? iconButton('external', t('storage.openWeb'), { onclick: reveal }) : null,
+    kind === 'folder' ? iconButton('folder', t('library.reveal'), { onclick: reveal }) : null,
+  ].filter(Boolean));
 }
 
 setOrderProvider(() => sorted().map((e) => e.recipe.id));
 
 on('library', renderList);
 on('selection', renderList);
+on('storage', renderFooter);

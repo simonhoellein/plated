@@ -1,9 +1,10 @@
 import { api } from './lib/api.js';
 import {
   state, on, emit, loadLibrary, select, newRecipe, undo, redo, canUndo, canRedo,
-  saveNow, saveOnClose, flushSettings,
+  saveOnClose, flushSettings, applyLibrarySettings, forgetLibrary,
 } from './lib/store.js';
 import { translator } from '../shared/i18n.js';
+import { icon } from './lib/dom.js';
 import { recipeTitle } from '../shared/model.js';
 import { buildLibrary, renderList, focusSearch } from './ui/library.js';
 import { initEditor, rebuild, focusTitle, updateUnitList } from './ui/editor.js';
@@ -13,6 +14,7 @@ import { buildPrintPanel, exportCurrent } from './ui/printPanel.js';
 import { buildSettingsPanel } from './ui/settingsPanel.js';
 import { toast } from './ui/dialogs.js';
 import { confirmDelete, duplicate } from './ui/actions.js';
+import './ui/sync.js';
 
 const $ = (id) => document.getElementById(id);
 const PANELS = ['recipes', 'style', 'print', 'settings'];
@@ -51,6 +53,22 @@ export function showPanel(panel) {
   emit('panel', panel);
 }
 
+// With a server library: whether the open recipe is on the server yet.
+function syncBadge() {
+  const sync = state.storage?.active === 'remote' ? state.storage.sync : null;
+  if (!sync || !state.recipe || !state.file) return null;
+  const t = state.t;
+  let kind = 'synced';
+  if (sync.conflicts.some((c) => c.recipeId === state.recipe.id)) kind = 'conflict';
+  else if (state.saveState !== 'saved' || sync.pendingFiles.includes(state.file)) kind = sync.state === 'syncing' ? 'syncing' : 'waiting';
+  const ico = { synced: 'cloud-check', waiting: 'cloud-wait', syncing: 'sync', conflict: 'alert' }[kind];
+  const badge = document.createElement('span');
+  badge.className = `sync-state ${kind}`;
+  badge.title = state.storage.label;
+  badge.append(icon(ico), document.createTextNode(t(`top.${kind}`)));
+  return badge;
+}
+
 function updateTopbar() {
   const t = state.t;
   const name = $('recipeName');
@@ -65,6 +83,8 @@ function updateTopbar() {
     badge.className = `state${s === 'saved' ? '' : ' dirty'}${s === 'error' ? ' error' : ''}`;
     badge.textContent = t(label);
     name.append(badge);
+    const synced = syncBadge();
+    if (synced) name.append(synced);
   }
   document.title = state.recipe ? `${recipeTitle(state.recipe, t('state.untitled'))} – plated` : 'plated';
   $('btnUndo').disabled = !canUndo();
@@ -120,6 +140,7 @@ async function start() {
   state.settings = await api.getSettings();
   state.t = translator(state.settings.uiLanguage);
   state.appInfo = await api.appInfo().catch(() => ({ version: '' }));
+  state.storage = await api.storageStatus().catch(() => null);
   document.body.classList.toggle('library-collapsed', state.settings.ui.libraryCollapsed);
   translateStatic();
   bindTopbar();
@@ -127,6 +148,13 @@ async function start() {
   initPreview();
   api.onMenu(onMenu);
   api.onLibraryChanged(() => loadLibrary().catch((err) => console.error(err)));
+  api.onLibrarySettings(applyLibrarySettings);
+  api.onStorageStatus((status) => {
+    state.storage = status;
+    emit('storage');
+  });
+  api.onStorageSwitched(() => emit('library-folder'));
+  window.addEventListener('online', () => api.syncNow().catch(() => {}));
 
   await loadLibrary();
   showPanel('recipes');
@@ -143,6 +171,7 @@ async function start() {
 }
 
 on('save-state', updateTopbar);
+on('storage', updateTopbar);
 on('selection', updateTopbar);
 on('recipe:changed', ({ key }) => {
   if (key === 'title') updateTopbar();
@@ -156,14 +185,19 @@ on('focus-title', () => focusTitle());
 on('open-panel', (panel) => showPanel(panel));
 on('toast', ({ text, kind }) => toast(text, kind));
 on('library', updateUnitList);
+// Another library is open now (folder changed, server connected or disconnected). Its
+// categories, units and style come with it.
 on('library-folder', async () => {
-  await saveNow();
-  select(null);
-  state.library = [];
+  forgetLibrary();
+  const fresh = await api.getSettings();
+  state.storage = await api.storageStatus().catch(() => state.storage);
+  applyLibrarySettings(fresh);
+  state.settings = { ...state.settings, libraryPath: fresh.libraryPath, storage: fresh.storage };
   await loadLibrary();
+  buildPanel(state.panel);
+  emit('storage');
   const first = $('panel-recipes').querySelector('.recipe-item');
   if (first) select(first.dataset.id);
-  if (state.panel === 'settings') buildSettingsPanel();
 });
 on('settings', (patch) => {
   if ('uiLanguage' in patch) {
@@ -181,6 +215,12 @@ on('settings', (patch) => {
     if (state.panel === 'recipes') renderList();
     if (state.recipe && 'categories' in patch) rebuild();
   }
+  if ('units' in patch) updateUnitList();
+});
+// Changed by someone else: the panel showing these values is redrawn unless being typed in.
+on('settings-remote', () => {
+  const panel = document.querySelector('.side-panel.active');
+  if ((state.panel === 'style' || state.panel === 'settings') && !panel?.contains(document.activeElement)) buildPanel(state.panel);
 });
 
 start().catch((err) => {

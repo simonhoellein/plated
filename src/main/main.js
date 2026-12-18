@@ -1,18 +1,19 @@
-import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain, powerMonitor, shell } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { loadSettings, updateSettings } from './settings.js';
 import {
-  openLibrary, libraryDir, listRecipes, saveRecipe, saveRecipeSync, deleteRecipe, importFiles, watchLibrary, stopWatching, recipePath,
-} from './library.js';
+  loadSettings, updateSettings, useLibraryConfig, librarySeed, mirrorLibraryConfig,
+} from './settings.js';
+import * as storage from './storage/index.js';
 import { runPrintJob } from './printing.js';
 import { ensureDesktopIntegration } from './desktop.js';
 import { RECIPE_EXT, normalizeRecipe, recipeTitle, safeFileName } from '../shared/model.js';
 import { normalizeStyle } from '../shared/style.js';
 import { CARD_PAPERS, DUPLEX_MODES, PAPER_WEIGHTS } from '../shared/paper.js';
 import { translator } from '../shared/i18n.js';
+import { LIBRARY_KEYS } from '../shared/libraryConfig.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PRELOAD = path.join(here, '..', 'preload.cjs');
@@ -24,9 +25,19 @@ const FILTERS = [{ name: 'plated', extensions: ['json'] }];
 
 let mainWindow = null;
 let cliMode = false;
+let quitting = false;
 
 // A separate settings folder, for example to try things out without touching your recipes.
 if (process.env.PLATED_USER_DATA) app.setPath('userData', path.resolve(process.env.PLATED_USER_DATA));
+
+// Chromium only uses the system keyring on desktops it recognises (GNOME, KDE, …). Elsewhere,
+// for example on Hyprland or Sway, it would store passwords in plain text, so plated would not
+// store the server password at all. Ask for the Secret Service there; without one, plated still
+// falls back to asking at every start. --password-store=… on the command line wins.
+const KNOWN_DESKTOPS = /gnome|kde|unity|xfce|cinnamon|pantheon|deepin|ukui|budgie|lxqt|mate/i;
+if (process.platform === 'linux' && !app.commandLine.hasSwitch('password-store') && !KNOWN_DESKTOPS.test(process.env.XDG_CURRENT_DESKTOP || '')) {
+  app.commandLine.appendSwitch('password-store', 'gnome-libsecret');
+}
 
 // Every handler answers { ok, data } or { ok: false, error } so the renderer gets clean messages.
 function handle(channel, fn) {
@@ -43,53 +54,123 @@ function notifyLibrary() {
   mainWindow?.webContents.send('library:changed');
 }
 
-async function useLibrary(folder) {
-  await openLibrary(folder);
-  watchLibrary(notifyLibrary);
+// plated-library.json changed (another person, a sync tool, a merge): the window takes the new
+// categories, units and style, and settings.json keeps its copy.
+function notifyLibraryConfig() {
+  const config = storage.libraryConfig();
+  if (!config) return;
+  mirrorLibraryConfig(config).catch((err) => console.warn('Could not store the library settings:', err.message));
+  mainWindow?.webContents.send('settings:library', Object.fromEntries(LIBRARY_KEYS.map((k) => [k, config[k]])));
 }
 
+let uiLanguage = 'en';
+storage.initStorage({
+  onLibrary: notifyLibrary,
+  onConfig: notifyLibraryConfig,
+  onStatus: (status) => mainWindow?.webContents.send('storage:status', status),
+  seedConfig: () => librarySeed(),
+  copyTitle: (title) => translator(uiLanguage)('sync.copyTitle', { title: title || translator(uiLanguage)('state.untitled') }),
+  saveStorage: (value) => updateSettings({ storage: value }, { internal: true }),
+  onDisplayName: (name) => setAuthor(name),
+});
+
+// With Nextcloud, the author name is the full name of the Nextcloud account.
+async function setAuthor(name) {
+  if (!name || (await loadSettings()).author === name) return;
+  await updateSettings({ author: name }, { internal: true });
+  mainWindow?.webContents.send('settings:library', { author: name });
+}
+useLibraryConfig({ get: () => storage.libraryConfig(), set: (config) => storage.writeLibraryConfig(config) });
+
+// The library switched (other folder, connected or disconnected): the window reloads it.
+function librarySwitched() {
+  const config = storage.libraryConfig();
+  if (config) mirrorLibraryConfig(config).catch(() => {});
+  mainWindow?.webContents.send('storage:switched');
+}
+
+const text = (value, max = 2048) => {
+  if (typeof value !== 'string' || value.length > max) throw new Error('Invalid input');
+  return value;
+};
+
 handle('settings:get', () => loadSettings());
-handle('settings:set', (patch) => updateSettings(patch));
+handle('settings:set', async (patch) => {
+  const next = await updateSettings(patch && typeof patch === 'object' ? patch : {});
+  uiLanguage = next.uiLanguage;
+  return next;
+});
 handle('app:info', () => ({ version: app.getVersion(), platform: process.platform }));
 
-handle('library:list', async () => ({ ...(await listRecipes()), dir: libraryDir() }));
-handle('library:save', (payload) => saveRecipe(payload));
+handle('library:list', async () => ({ ...(await storage.library().list()), dir: storage.libraryLabel() }));
+handle('library:save', (payload) => storage.library().save(payload));
 ipcMain.on('library:saveSync', (event, payload) => {
   try {
-    event.returnValue = { ok: true, data: saveRecipeSync(payload) };
+    event.returnValue = { ok: true, data: storage.library().saveSync(payload) };
   } catch (err) {
     console.error('Saving on close failed', err);
     event.returnValue = { ok: false, error: err.message };
   }
 });
-handle('library:delete', (file) => deleteRecipe(file));
+handle('library:delete', (file) => storage.library().delete(file));
 handle('library:import', async () => {
   const res = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'], filters: FILTERS });
   if (res.canceled || !res.filePaths.length) return [];
-  const imported = await importFiles(res.filePaths);
+  const imported = await storage.library().importFiles(res.filePaths);
   notifyLibrary();
   return imported;
 });
 handle('library:choose', async () => {
   const settings = await loadSettings();
+  if (settings.storage.active !== 'local') throw new Error('Switch to the local folder first');
   const res = await dialog.showOpenDialog(mainWindow, {
     defaultPath: settings.libraryPath,
     properties: ['openDirectory', 'createDirectory'],
   });
   if (res.canceled || !res.filePaths.length) return null;
-  await useLibrary(res.filePaths[0]);
-  return updateSettings({ libraryPath: libraryDir() });
+  const dir = await storage.openLocalFolder(res.filePaths[0]);
+  await updateSettings({ libraryPath: dir }, { internal: true });
+  librarySwitched();
+  return loadSettings();
 });
-// recipePath() only accepts a recipe file name inside the recipe folder.
-handle('library:revealFile', (name) => {
-  shell.showItemInFolder(recipePath(name));
+// The library only accepts a recipe file name inside the recipe folder.
+handle('library:revealFile', (name) => storage.reveal(text(name, 300)));
+handle('library:reveal', () => storage.reveal());
+
+handle('storage:status', () => storage.storageStatus());
+handle('storage:nextcloud', async (payload) => {
+  const status = await storage.connectNextcloud({ server: text(payload?.server), folder: text(payload?.folder ?? '', 300) });
+  librarySwitched();
+  return status;
+});
+handle('storage:webdav', async (payload) => {
+  const status = await storage.connectWebdav({ url: text(payload?.url), user: text(payload?.user, 256), password: text(payload?.password, 1024) });
+  librarySwitched();
+  return status;
+});
+handle('storage:cancelLogin', () => {
+  storage.cancelLogin();
   return true;
 });
-handle('library:reveal', async () => {
-  const error = await shell.openPath(libraryDir());
-  if (error) throw new Error(error);
-  return true;
+handle('storage:disconnect', async (payload) => {
+  const result = await storage.disconnect({ importAll: payload?.importAll === true });
+  librarySwitched();
+  return result;
 });
+handle('storage:settingsDiff', () => storage.librarySettingsDiff());
+handle('storage:syncSettings', (direction) => storage.syncLibrarySettings(text(direction, 10)));
+handle('storage:switch', async (which) => {
+  const status = await storage.switchTo(text(which, 10));
+  librarySwitched();
+  return status;
+});
+handle('storage:localRecipes', () => storage.localRecipes());
+handle('storage:copyLocal', async (files) => {
+  if (!Array.isArray(files) || files.length > 10000) throw new Error('Invalid input');
+  return storage.copyLocalRecipes(files.map((f) => text(f, 300)), (await loadSettings()).author);
+});
+handle('storage:sync', () => storage.syncNow());
+handle('storage:resolve', (payload) => storage.resolveConflict(text(payload?.id, 100), text(payload?.action, 20)));
 
 // What the print page needs: the recipes, each repeated for its copies, and the style.
 async function jobData(recipes, options = {}) {
@@ -235,6 +316,8 @@ function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+  mainWindow.on('focus', () => storage.setFocused(true));
+  mainWindow.on('blur', () => storage.setFocused(false));
   mainWindow.loadFile(INDEX_PAGE);
 }
 
@@ -286,11 +369,15 @@ app.whenReady().then(async () => {
     return;
   }
   const settings = await loadSettings();
+  uiLanguage = settings.uiLanguage;
   try {
-    await useLibrary(settings.libraryPath);
+    await storage.openStorage(settings);
+    const config = storage.libraryConfig();
+    if (config) await mirrorLibraryConfig(config);
   } catch (err) {
-    console.error('Cannot open the recipe folder', err);
+    console.error('Cannot open the recipe library', err);
   }
+  powerMonitor.on('resume', () => storage.syncNow().catch(() => {}));
   if (process.platform === 'darwin' && !app.isPackaged) app.dock.setIcon(ICON);
   ensureDesktopIntegration(ICON).catch((err) => console.warn('Could not install the desktop entry:', err.message));
   buildMenu();
@@ -301,6 +388,13 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => {
-  stopWatching();
   if (!cliMode && process.platform !== 'darwin') app.quit();
+});
+
+// After the windows have closed (and saved): send what the server does not have yet.
+app.on('will-quit', (event) => {
+  if (cliMode || quitting) return;
+  quitting = true;
+  event.preventDefault();
+  storage.shutdown().catch((err) => console.warn(err)).finally(() => app.quit());
 });

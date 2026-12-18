@@ -6,14 +6,15 @@ npm start   # run the app
 npm test    # run the unit tests
 ```
 
-The tests use the Node.js test runner and cover the parts without a UI: the recipe model and its migration, ingredient line parsing, units, the page-break algorithm, paper sizes and two-per-sheet geometry, CUPS media names, the card style, baking value formatting and the translations.
+The tests use the Node.js test runner and cover the parts without a UI: the recipe model and its migration, ingredient line parsing, units, the page-break algorithm, paper sizes and two-per-sheet geometry, CUPS media names, the card style, baking value formatting, the translations, and the network library. Those tests run the WebDAV client, Nextcloud Login Flow v2 and the sync engine against a small fake Nextcloud in `test/helpers/fakeDav.js`, including the conflict cases and a hostile server.
 
 Pull requests and pushes to `main` run the tests and a syntax check of every file in `src` (`.github/workflows/test.yml`). A pushed tag like `v0.2.0` builds the Linux packages and attaches them to a draft release (`.github/workflows/release.yml`).
 
 ## Code layout
 
 ```
-src/main/          Electron main process: window, menu, IPC, settings, recipe folder, printing
+src/main/          Electron main process: window, menu, IPC, settings, printing
+src/main/storage/  The recipe library: local folder, WebDAV/Nextcloud client, sync engine, keyring
 src/preload.cjs    Bridge between the windows and the main process
 src/renderer/      Interface (app.js, ui/), card renderer (lib/render.js, card.css) and the print page
 src/shared/        Logic used by both processes and the tests
@@ -35,6 +36,12 @@ scripts/           Maintenance scripts, such as the icon render (npm run icon)
 The preview and the print page both use this code and `card.css`. The print page runs in a hidden window, places the pages on sheets, and Chromium writes the PDF or hands it to CUPS (`src/main/printing.js`). That is why the PDF matches the preview.
 
 Spacing between blocks in `card.css` is always `padding-top`, never a margin, so the measured heights add up. The values were measured from PDFs made with the Word template.
+
+## Where the library lives
+
+`src/main/storage/index.js` opens either the local folder or a server folder. Both are a `FolderLibrary` (`folder.js`). For a server it works on a cache folder in the settings folder, and a `SyncEngine` (`sync.js`) keeps that in step with the server. The engine compares three states per file: the index of the last sync, the cache and the server listing. Offline edits need no queue. Writes to the server use `If-Match`/`If-None-Match`, so a change by somebody else turns into a conflict instead of being overwritten. `plated-library.json` is merged instead (`mergeLibraryConfig()` in `src/shared/libraryConfig.js`).
+
+`webdav.js`, `nextcloud.js` and `sync.js` do not import Electron. Main passes them Electron's `net.fetch` in a cookie-less session; the tests pass Node's `fetch`. The password only exists in the main process (`credentials.js`, Electron `safeStorage`).
 
 ## Recipe files
 

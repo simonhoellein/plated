@@ -40,32 +40,41 @@ export function today(date = new Date()) {
 }
 
 const str = (value) => (value === null || value === undefined ? '' : String(value));
+// Recipes can come from other people's files. The limits are far above any real recipe and
+// only keep a hostile file from making the app slow.
+const text = (value, max) => str(value).slice(0, max);
+const list = (value, max) => (Array.isArray(value) ? value.slice(0, max) : []);
+
+// A person's name: one line, no control characters.
+export function ownerName(value) {
+  return str(value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
 const isColor = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const isDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const filled = (text) => str(text).trim() !== '';
 
 export function emptyIngredient(partial = {}) {
-  return { amount: str(partial.amount), unit: str(partial.unit), name: str(partial.name) };
+  return { amount: text(partial.amount, 40), unit: text(partial.unit, 40), name: text(partial.name, 500) };
 }
 
 export function emptyGroup(partial = {}) {
-  const items = Array.isArray(partial.items) ? partial.items.map(emptyIngredient) : [];
-  return { title: str(partial.title), items };
+  const items = list(partial.items, 500).map(emptyIngredient);
+  return { title: text(partial.title, 300), items };
 }
 
 export function emptyStep(partial = {}) {
-  return { text: str(partial.text), breakBefore: Boolean(partial.breakBefore) };
+  return { text: text(partial.text, 10000), breakBefore: Boolean(partial.breakBefore) };
 }
 
 export function emptyStage(partial = {}) {
   return {
-    mode: str(partial.mode) || 'top-bottom',
-    temp: str(partial.temp),
-    duration: str(partial.duration),
+    mode: text(partial.mode, 40) || 'top-bottom',
+    temp: text(partial.temp, 40),
+    duration: text(partial.duration, 40),
     durationUnit: partial.durationUnit === 'h' ? 'h' : 'min',
-    rack: str(partial.rack),
+    rack: text(partial.rack, 20),
     preheat: Boolean(partial.preheat),
-    note: str(partial.note),
+    note: text(partial.note, 1000),
   };
 }
 
@@ -83,7 +92,7 @@ export function createRecipe(partial = {}) {
 export function normalizeRecipe(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const ingredients = r.ingredients && typeof r.ingredients === 'object' ? r.ingredients : {};
-  let groups = Array.isArray(ingredients.groups) ? ingredients.groups.map(emptyGroup) : [];
+  let groups = list(ingredients.groups, 100).map(emptyGroup);
   // Version 0 drafts kept a flat item list.
   if (!groups.length && Array.isArray(ingredients.items)) groups = [emptyGroup({ items: ingredients.items })];
   if (!groups.length) groups = [emptyGroup()];
@@ -93,21 +102,24 @@ export function normalizeRecipe(raw) {
   const created = isDate(r.created) ? r.created : today();
   return {
     version: SCHEMA_VERSION,
-    id: str(r.id) || uid(),
-    title: str(r.title),
+    id: text(r.id, 100) || uid(),
+    title: text(r.title, 300),
+    // Who created the recipe, as a display name. Informational only: anyone who can edit the
+    // file can change it.
+    owner: ownerName(r.owner),
     titleFit: TITLE_FITS.includes(r.titleFit) ? r.titleFit : 'shrink',
     type: RECIPE_TYPES.includes(r.type) ? r.type : 'cooking',
-    category: str(r.category),
-    portions: { amount: str(portions.amount), label: str(portions.label) },
+    category: text(r.category, 80),
+    portions: { amount: text(portions.amount, 40), label: text(portions.label, 100) },
     created,
     updated: isDate(r.updated) ? r.updated : created,
     ingredients: {
       mode: INGREDIENT_MODES.includes(ingredients.mode) ? ingredients.mode : 'table',
       groups,
     },
-    steps: Array.isArray(r.steps) ? r.steps.map((s) => emptyStep(typeof s === 'string' ? { text: s } : s)) : [],
-    baking: { stages: Array.isArray(baking.stages) ? baking.stages.map(emptyStage) : [] },
-    notes: str(r.notes),
+    steps: list(r.steps, 1000).map((s) => emptyStep(typeof s === 'string' ? { text: s } : s)),
+    baking: { stages: list(baking.stages, 50).map(emptyStage) },
+    notes: text(r.notes, 20000),
     breaks: Object.fromEntries(SECTION_BREAKS.map((key) => [key, Boolean(breaks[key])])),
   };
 }
@@ -163,9 +175,9 @@ export function normalizeCategories(value) {
   if (!Array.isArray(value)) return DEFAULT_CATEGORIES.map((c) => ({ ...c }));
   const seen = new Set();
   const out = [];
-  for (const c of value) {
-    const id = str(c?.id).trim();
-    const name = str(c?.name).trim();
+  for (const c of value.slice(0, 200)) {
+    const id = text(c?.id, 80).trim();
+    const name = text(c?.name, 60).trim();
     if (!id || !name || seen.has(id)) continue;
     seen.add(id);
     const color = isColor(c.color) ? c.color.toLowerCase()
@@ -179,7 +191,8 @@ export function categoryId(name, existing = []) {
   const base = str(name).toLowerCase()
     .replace(/[äöüß]/g, (ch) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[ch])
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'category';
+    .replace(/^-|-$/g, '')
+    .slice(0, 60) || 'category';
   const ids = new Set(existing.map((c) => c.id));
   let id = base;
   for (let n = 2; ids.has(id); n += 1) id = `${base}-${n}`;
@@ -202,7 +215,7 @@ export function recipeFileName(recipe, suffix = '') {
 }
 
 export function searchText(recipe) {
-  const parts = [recipe.title];
+  const parts = [recipe.title, recipe.owner];
   for (const g of recipe.ingredients.groups) {
     parts.push(g.title);
     for (const i of g.items) parts.push(i.name);
