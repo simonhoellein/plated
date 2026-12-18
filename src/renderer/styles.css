@@ -42,6 +42,7 @@
   --ui-accent: var(--mint-400);
   --ui-accent-hover: var(--mint-350);
   --ui-accent-soft: rgba(61, 214, 176, 0.14);
+  --ui-accent-soft-hover: rgba(61, 214, 176, 0.22);
   --ui-accent-text: var(--ink-900);
   --ui-danger: var(--red-400);
   --ui-danger-soft: rgba(255, 118, 118, 0.12);
@@ -318,6 +319,103 @@ select {
 
 select option {
   background: var(--ui-panel);
+}
+
+/* Dropdowns: the native select stays in the page, hidden, behind a button (ui/select.js). */
+
+select.select-native {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  margin: 0 !important;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  opacity: 0;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+button.select-btn {
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 8px 0 10px;
+  background: var(--ui-input);
+  color: var(--ui-text);
+  font-weight: 400;
+  text-align: left;
+}
+
+button.select-btn:hover:not(:disabled) {
+  background: var(--ui-input);
+}
+
+button.select-btn:active:not(:disabled) {
+  transform: none;
+}
+
+button.select-btn:focus-visible,
+button.select-btn[aria-expanded='true'] {
+  border-color: var(--ui-accent);
+  box-shadow: var(--ui-focus);
+  outline: none;
+}
+
+button.select-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.select-lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.select-lead .ico {
+  width: 15px;
+  height: 15px;
+  color: var(--ui-muted);
+}
+
+.select-swatch,
+.ctx-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+/* "No category": an empty ring instead of a colour. */
+.select-swatch.empty,
+.ctx-swatch.empty {
+  box-shadow: inset 0 0 0 1.5px var(--ui-muted);
+  opacity: 0.7;
+}
+
+.select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-chevron {
+  width: 14px !important;
+  height: 14px !important;
+  color: var(--ui-muted);
+  stroke-width: 2.2 !important;
+  transition: transform var(--ui-fast) var(--ui-ease);
+}
+
+[aria-expanded='true'] > .select-chevron {
+  transform: rotate(180deg);
 }
 
 input[type='checkbox'] {
@@ -668,9 +766,11 @@ dialog label {
 
 .side-panel label > input,
 .side-panel label > select,
+.side-panel label > .select-btn,
 .side-panel label > textarea,
 dialog label > input,
-dialog label > select {
+dialog label > select,
+dialog label > .select-btn {
   margin-top: 5px;
   font-size: var(--ui-text-md);
   font-weight: 400;
@@ -1381,7 +1481,8 @@ body[data-panel='recipes'].library-collapsed .sidebar {
 }
 
 .field-row > input,
-.field-row > select {
+.field-row > select,
+.field-row > .select-btn {
   flex: 1;
   min-width: 0;
 }
@@ -1565,30 +1666,36 @@ body[data-panel='recipes'] .editor {
   font-weight: 600;
 }
 
-.editor .ed-head label.owner-field {
-  position: relative;
+.ed-head .owner-wrap {
   display: flex;
   flex: 0 1 auto;
-  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.editor .ed-head button.owner-field {
   gap: 4px;
   min-width: 0;
+  min-height: 0;
   height: var(--control-h-sm);
-  margin: 0 0 0 auto;
-  padding: 0 4px;
-  border: 1px solid transparent;
-  border-radius: var(--ui-radius);
+  padding: 0 6px;
+  border-color: transparent;
+  background: none;
   color: var(--ui-text);
   font-size: var(--ui-text-sm);
   font-weight: 400;
 }
 
-.owner-field:hover {
+.editor .ed-head button.owner-field:hover:not(:disabled) {
   border-color: var(--ui-border);
+  background: var(--ui-input);
 }
 
-.owner-field:focus-within {
+.editor .ed-head button.owner-field:focus-visible,
+.editor .ed-head button.owner-field[aria-expanded='true'] {
   border-color: var(--ui-accent);
   box-shadow: var(--ui-focus);
+  outline: none;
 }
 
 .owner-field.empty {
@@ -1609,18 +1716,6 @@ body[data-panel='recipes'] .editor {
   white-space: nowrap;
 }
 
-/* The native control, invisible, over the whole field. */
-.editor .ed-head .owner-field select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-height: 0;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .ed-head .meta {
   margin-left: 4px;
   color: var(--ui-muted);
@@ -1638,6 +1733,7 @@ body[data-panel='recipes'] .editor {
 
 .editor label > input,
 .editor label > select,
+.editor label > .select-btn,
 .editor label > .field-row {
   margin-top: 5px;
   font-size: var(--ui-text-md);
@@ -1991,7 +2087,7 @@ input.title-input {
   gap: 0 var(--ui-space-2);
 }
 
-.stage-grid select.unit-select {
+.stage-grid .unit-select {
   flex: none;
   width: 70px;
 }
@@ -2673,11 +2769,35 @@ button.title-fit.on:hover {
   height: 16px;
 }
 
-.ctx-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+/* Dropdown lists: as wide as their button, scrolling when long. */
+.ctx-menu.select-menu {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ctx-menu.select-menu.up {
+  animation-name: ctx-in-up;
+}
+
+@keyframes ctx-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.select-menu .ctx-item {
+  cursor: pointer;
+}
+
+.select-menu .ctx-item[aria-checked='true'] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+}
+
+.select-menu .ctx-item[aria-checked='true']:focus {
+  background: var(--ui-accent-soft-hover);
 }
 
 .ctx-item .ctx-check {

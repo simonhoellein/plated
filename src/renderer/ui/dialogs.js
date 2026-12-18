@@ -53,13 +53,13 @@ export function confirmDialog({ title, text, ok, danger = false }) {
   ].filter(Boolean)).then(Boolean);
 }
 
-// options: [{ value, label }]; resolves to the chosen value or null.
+// options: [{ value, label, swatch? }]; resolves to the chosen value or null.
 export function chooseDialog({ title, text, options, ok, initial }) {
   let select;
   return open((close) => [
     h('h2', {}, title),
     text ? h('p', {}, text) : null,
-    select = h('select', {}, options.map((o) => h('option', { value: o.value, selected: o.value === initial }, o.label))),
+    select = h('select', {}, options.map((o) => h('option', { value: o.value, selected: o.value === initial, dataset: o.swatch === undefined ? null : { swatch: o.swatch } }, o.label))),
     buttons(close, ok || state.t('dialog.ok'), { value: () => select.value }),
   ].filter(Boolean));
 }

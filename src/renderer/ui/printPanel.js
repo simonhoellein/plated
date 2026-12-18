@@ -161,8 +161,8 @@ export function buildPrintPanel() {
     h('select', {
       'aria-label': t('print.printer'),
       onchange: (e) => setPrint({ printer: e.target.value }),
-    }, h('option', { value: '', selected: !p.printer }, t('print.defaultPrinter')),
-    (printers || []).map((pr) => h('option', { value: pr.name, selected: p.printer === pr.name }, pr.displayName))),
+    }, h('option', { value: '', selected: !p.printer, dataset: { icon: 'print' } }, t('print.defaultPrinter')),
+    (printers || []).map((pr) => h('option', { value: pr.name, selected: p.printer === pr.name, dataset: { icon: 'print' } }, pr.displayName))),
     h('label', { class: 'check', style: { marginTop: '10px' } }, h('input', { type: 'checkbox', checked: p.systemDialog, onchange: (e) => setPrint({ systemDialog: e.target.checked }) }), t('print.systemDialog')),
     h('p', { class: 'hint' }, t('print.scaleHint')),
 

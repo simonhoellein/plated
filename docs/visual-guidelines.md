@@ -120,6 +120,7 @@ Amounts and step numbers in the editor use `#f5a37a`, a lighter version of the c
 - The rail on the left lists Recipes, Style and Print, then Settings after a divider. The side panel next to it shows one of them.
 - In Recipes, the library, the editor and the preview sit side by side. The library can be hidden.
 - Mint marks the one main action of an area. Everything else uses neutral buttons.
+- Dropdowns open a list in the style of the context menu, not the system one (`src/renderer/ui/select.js` does this for every `<select>`). The list opens at the chosen item, marks it with a mint check and can be searched by typing. Options that stand for a category show its colour dot, an empty ring means no category. Other options can carry an icon (`data-icon`); actions such as "Edit categories" sit below a divider (`data-action`).
 - Long panels group their settings into collapsible sections that remember whether they were open. Settings splits into tabs (General, Storage, Categories & units) instead.
 - Status updates rewrite text in place. A panel is only rebuilt when its layout has to change, so a background sync never makes it flash or jump.
 

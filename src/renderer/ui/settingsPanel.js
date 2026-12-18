@@ -29,7 +29,7 @@ async function removeCategory(index) {
     const target = await chooseDialog({
       title: t('settings.remove'),
       text: t('settings.categoryInUse', { name: cat.name, n: users.length }),
-      options: [{ value: '', label: t('editor.noCategory') }, ...others.map((c) => ({ value: c.id, label: c.name }))],
+      options: [{ value: '', label: t('editor.noCategory'), swatch: '' }, ...others.map((c) => ({ value: c.id, label: c.name, swatch: c.color }))],
       ok: t('dialog.move'),
     });
     if (target === null) return;

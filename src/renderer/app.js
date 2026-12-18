@@ -14,6 +14,7 @@ import { buildPrintPanel, exportCurrent } from './ui/printPanel.js';
 import { buildSettingsPanel } from './ui/settingsPanel.js';
 import { toast } from './ui/dialogs.js';
 import { confirmDelete, duplicate } from './ui/actions.js';
+import { enhanceAllSelects } from './ui/select.js';
 import './ui/sync.js';
 
 const $ = (id) => document.getElementById(id);
@@ -147,6 +148,7 @@ async function start() {
   state.storage = await api.storageStatus().catch(() => null);
   document.body.classList.toggle('library-collapsed', state.settings.ui.libraryCollapsed);
   translateStatic();
+  enhanceAllSelects();
   bindTopbar();
   initEditor();
   initPreview();
