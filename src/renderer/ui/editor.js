@@ -7,7 +7,7 @@ import { emptyIngredient, emptyGroup, emptyStep, emptyStage, SECTION_BREAKS } fr
 import { HEAT_MODES, RACKS } from '../../shared/baking.js';
 import { cardStrings } from '../../shared/i18n.js';
 import { parseIngredientText, customUnits } from '../../shared/units.js';
-import { pasteDialog } from './dialogs.js';
+import { confirmDialog, pasteDialog } from './dialogs.js';
 import { enhanceSelect } from './select.js';
 
 const root = () => document.getElementById('editor');
@@ -251,9 +251,26 @@ function ingredientsSection() {
   return h('section', { class: 'ed-sec' },
     h('div', { class: 'sec-head' },
       h('h3', {}, t('editor.ingredients')),
-      segmented([['table', t('editor.modeTable')], ['list', t('editor.modeList')]], ing.mode, (mode) => mutate('ingmode', (rec) => {
-        rec.ingredients.mode = mode;
-      }), t('editor.ingredients'))),
+      segmented([['table', t('editor.modeTable')], ['list', t('editor.modeList')]], ing.mode, async (mode) => {
+        const recipe = state.recipe;
+        if (mode === 'list' && !(await confirmDialog({
+          title: t('editor.modeListConfirmTitle'),
+          text: t('editor.modeListConfirmText'),
+          ok: t('editor.modeList'),
+        }))) return;
+        if (state.recipe !== recipe) return;
+        mutate('ingmode', (rec) => {
+          if (mode === 'list') {
+            for (const group of rec.ingredients.groups) {
+              for (const item of group.items) {
+                item.amount = '';
+                item.unit = '';
+              }
+            }
+          }
+          rec.ingredients.mode = mode;
+        });
+      }, t('editor.ingredients'))),
     ing.groups.map((group, g) => h('div', { class: 'ing-group' },
       many || group.title ? h('div', { class: 'group-head' },
         input(`group.${g}`, { placeholder: t('editor.groupTitle'), 'aria-label': t('editor.groupTitle'), maxlength: 80 }),
