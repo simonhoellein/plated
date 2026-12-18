@@ -68,6 +68,8 @@ Baking recipes have a Baking section. Each stage has:
 
 **With amounts** shows an amount, a unit and a name per row, like the table in the Word template. **Bullet list** shows only the name.
 
+Switching to a bullet list asks for confirmation and removes all amounts and units. Ingredient names and groups stay unchanged. Undo restores the previous layout and values.
+
 - Enter adds a row below and Backspace in an empty row removes it. The arrow keys move between rows.
 - The unit field suggests the units from Settings and every unit used in your recipes. Anything else can be typed in, such as "Stangen" or "Zweige". An empty unit is fine ("2 Karotten").
 - Drag a row by its handle on the left to move it, also into another group.
