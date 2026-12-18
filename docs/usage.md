@@ -2,7 +2,7 @@
 
 ## The recipe folder
 
-plated keeps every recipe as one file in a folder, `~/Documents/plated` unless you pick another one in **Settings → Recipe folder**. The file is named after the title, for example `Rezept.plated.json`, and gets renamed when the title changes. If two recipes share a title, the second file becomes `Rezept 2.plated.json`.
+plated keeps every recipe as one file in a folder, `~/Documents/plated` unless you pick another one in **Settings → Storage**. The file is named after the title, for example `Rezept.plated.json`, and gets renamed when the title changes. If two recipes share a title, the second file becomes `Rezept 2.plated.json`.
 
 The categories, units and card style are stored in the folder as well, in `plated-library.json`. Whoever opens the folder, for example through Syncthing, gets the same ones. On the first start after an update, plated writes your current ones there.
 
@@ -109,11 +109,20 @@ The Style panel sets how every card looks. The recipes contain no styling, so a 
 
 ## Settings
 
+The settings have three tabs.
+
+**General**
+
 - **App language**: German or English. The card language is separate and lives in Style.
 - **Author**: your name for the card header and the owner of new recipes. With a Nextcloud library it comes from your Nextcloud account and cannot be edited in plated.
-- **Recipe folder**: where the recipe files live.
-- **Storage**: the switch between the local folder and a Nextcloud or WebDAV server, see [Nextcloud and WebDAV](nextcloud.md). With the server active, this section shows the sync status and any conflicts, with buttons to sync now, to copy local recipes to the server, to match up categories and units between the two folders, and to remove the server.
-- **Categories**: these, the units and the style belong to the recipe folder, so they change when you switch folders. Rename them in place, pick a colour with the round swatch, change the order with the arrows or add new ones. A new category gets the next unused colour. Removing a category that recipes use asks where those recipes should go. The default colours all have at least 4.6:1 contrast to the white text of the card tag; keep new colours dark enough for that too.
+
+**Storage**
+
+- The switch between the local folder and a Nextcloud or WebDAV server, see [Nextcloud and WebDAV](nextcloud.md). With the local folder, it shows where the recipe files live. With the server active, it shows the sync status and any conflicts, with buttons to sync now, to copy local recipes to the server, to match up categories and units between the two folders, and to remove the server.
+
+**Categories & units**
+
+- **Categories**: these, the units and the style belong to the recipe folder, so they change when you switch folders. Rename them in place, pick a colour with the round swatch, change the order with the arrows or add new ones. A new category gets the next unused colour. Removing a category that recipes use asks where those recipes should go. The default colours all have at least 4.6:1 contrast to the white text of the card tag; keep new colours dark enough for that too. **Edit categories …** in the editor's category menu opens this tab.
 - **Units**: the unit suggestions for the ingredient table. **Restore defaults** brings back g, kg, ml, l, TL, EL, Prise, Stk and Pck.
 
 ## Keyboard shortcuts

@@ -498,6 +498,7 @@ function onInput(event) {
   }
   if (path === 'category' && node.value === '__edit') {
     node.value = state.recipe.category;
+    emit('settings-tab', 'library');
     emit('open-panel', 'settings');
     return;
   }

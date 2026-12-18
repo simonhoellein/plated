@@ -132,6 +132,15 @@ export async function httpRequest(fetchImpl, method, target, {
   return { status: res.status, headers: res.headers, text };
 }
 
+// A compressing proxy changes the ETag of what it compressed: Apache's mod_deflate and
+// mod_brotli add "-gzip" or "-br", nginx makes it weak. The listing and If-Match use the
+// file's own ETag, so a GET answer stored as is would make every later write fail with 412.
+export function normalizeEtag(value) {
+  if (!value) return null;
+  const tag = String(value).trim().replace(/^W\//, '').replace(/-(?:gzip|br|zstd|deflate)("?)$/, '$1');
+  return tag || null;
+}
+
 // ---- XML ----
 
 const ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
@@ -193,7 +202,7 @@ export function parseMultistatus(xml) {
       if (!/\s2\d\d(\s|$)/.test(child(propstat, 'status')?.text || '')) continue;
       const prop = child(propstat, 'prop');
       const etag = child(prop, 'getetag');
-      if (etag) out.etag = etag.text.trim() || null;
+      if (etag) out.etag = normalizeEtag(etag.text);
       const size = child(prop, 'getcontentlength');
       if (size && /^\d+$/.test(size.text.trim())) out.size = Number(size.text.trim());
       if (child(child(prop, 'resourcetype'), 'collection')) out.isDir = true;
@@ -278,7 +287,7 @@ export function createDavClient({ url, user, password, fetch: fetchImpl, timeout
 
     async get(name) {
       const res = await send('GET', fileUrl(name), { maxBytes: MAX_FILE_BYTES });
-      return { text: res.text, etag: res.headers.get('etag') || res.headers.get('oc-etag') || null };
+      return { text: res.text, etag: normalizeEtag(res.headers.get('oc-etag') || res.headers.get('etag')) };
     },
 
     // ifMatch: only replace this version. ifNoneMatch: true to only create a new file.
@@ -287,7 +296,7 @@ export function createDavClient({ url, user, password, fetch: fetchImpl, timeout
       if (ifMatch) headers['If-Match'] = ifMatch;
       if (ifNoneMatch) headers['If-None-Match'] = '*';
       const res = await send('PUT', fileUrl(name), { headers, body: text, ok: [200, 201, 204], maxBytes: 64 * 1024 });
-      return { etag: res.headers.get('etag') || res.headers.get('oc-etag') || null };
+      return { etag: normalizeEtag(res.headers.get('oc-etag') || res.headers.get('etag')) };
     },
 
     async remove(name, { ifMatch } = {}) {

@@ -146,7 +146,10 @@ function menuItems(id) {
         ...cats.map((c) => ({ label: c.name, swatch: c.color, checked: recipe.category === c.id, onSelect: () => setCategory(id, c.id) })),
         { label: t('editor.noCategory'), swatch: '', checked: !known, onSelect: () => setCategory(id, '') },
         'separator',
-        { label: t('editor.editCategories'), onSelect: () => emit('open-panel', 'settings') },
+        { label: t('editor.editCategories'), onSelect: () => {
+          emit('settings-tab', 'library');
+          emit('open-panel', 'settings');
+        } },
       ],
     },
     { label: t('ctx.type'), icon: recipe.type === 'baking' ? 'whisk' : 'pot', submenu: [typeItem('cooking'), typeItem('baking')] },

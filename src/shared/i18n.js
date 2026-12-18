@@ -179,6 +179,7 @@ export const STRINGS = {
 
     'settings.title': 'Einstellungen',
     'settings.general': 'Allgemein',
+    'settings.catsUnits': 'Kategorien & Einheiten',
     'settings.language': 'Sprache der App',
     'settings.author': 'Autor',
     'settings.authorPlaceholder': 'Dein Name, erscheint auf Wunsch auf den Karten',
@@ -536,6 +537,7 @@ export const STRINGS = {
 
     'settings.title': 'Settings',
     'settings.general': 'General',
+    'settings.catsUnits': 'Categories & units',
     'settings.language': 'App language',
     'settings.author': 'Author',
     'settings.authorPlaceholder': 'Your name, optionally shown on the cards',

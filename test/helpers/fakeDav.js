@@ -32,6 +32,7 @@ export async function startFakeDav({ root = '/remote.php/dav/files/alice/', fold
     intercept: null, // (req, res, body, path) => true when the test answered itself
     loginPending: true,
     revoked: 0,
+    gzipEtags: false, // like Apache's mod_deflate: GET answers carry "<etag>-gzip"
   };
   const dir = `${root}${folder}`;
   const touch = (d) => state.folderEtags.set(d, newEtag());
@@ -123,7 +124,7 @@ export async function startFakeDav({ root = '/remote.php/dav/files/alice/', fold
       if (req.method === 'GET') {
         if (!current) send(res, 404);
         else {
-          res.writeHead(200, { ETag: current.etag, 'Content-Type': 'application/json' });
+          res.writeHead(200, { ETag: state.gzipEtags ? current.etag.replace(/"$/, '-gzip"') : current.etag, 'Content-Type': 'application/json' });
           res.end(current.text);
         }
         return;

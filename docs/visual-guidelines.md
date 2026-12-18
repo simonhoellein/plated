@@ -116,10 +116,12 @@ Amounts and step numbers in the editor use `#f5a37a`, a lighter version of the c
 ## Interface layout
 
 - The top bar holds the logo, the recipe title with its save state, the recipe actions as icon buttons and one primary **Print** button. Icon-only buttons have a `title` and an `aria-label`.
+- The logo is centered over the rail icons and the **Print** button ends where the zoom box below it does. The title is centered on the window; its save and sync state sit to the right of it, so a changing state never moves the title.
 - The rail on the left lists Recipes, Style and Print, then Settings after a divider. The side panel next to it shows one of them.
 - In Recipes, the library, the editor and the preview sit side by side. The library can be hidden.
 - Mint marks the one main action of an area. Everything else uses neutral buttons.
-- Long panels group their settings into collapsible sections that remember whether they were open.
+- Long panels group their settings into collapsible sections that remember whether they were open. Settings splits into tabs (General, Storage, Categories & units) instead.
+- Status updates rewrite text in place. A panel is only rebuilt when its layout has to change, so a background sync never makes it flash or jump.
 
 ## Typography
 
