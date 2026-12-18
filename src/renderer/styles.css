@@ -1454,10 +1454,6 @@ body[data-panel='recipes'].library-collapsed .sidebar {
   text-align: center;
 }
 
-.library-empty button {
-  margin-top: 12px;
-}
-
 .library-foot {
   display: flex;
   gap: 6px;

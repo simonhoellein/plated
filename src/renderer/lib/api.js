@@ -13,7 +13,6 @@ export const api = {
   saveRecipe: unwrap('saveRecipe'),
   deleteRecipe: unwrap('deleteRecipe'),
   importRecipes: unwrap('importRecipes'),
-  importExamples: unwrap('importExamples'),
   chooseLibrary: unwrap('chooseLibrary'),
   revealLibrary: unwrap('revealLibrary'),
   revealRecipe: unwrap('revealRecipe'),

@@ -70,14 +70,6 @@ handle('library:import', async () => {
   notifyLibrary();
   return imported;
 });
-// The recipes from the Word template days, shipped in examples/.
-handle('library:examples', async () => {
-  const folder = path.join(here, '..', '..', 'examples');
-  const files = (await fs.readdir(folder)).filter((f) => f.endsWith(RECIPE_EXT)).map((f) => path.join(folder, f));
-  const imported = await importFiles(files, { skipExisting: true });
-  notifyLibrary();
-  return imported;
-});
 handle('library:choose', async () => {
   const settings = await loadSettings();
   const res = await dialog.showOpenDialog(mainWindow, {

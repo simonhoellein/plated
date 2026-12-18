@@ -58,9 +58,9 @@ Chromium rounds page sizes to its own units. An A5 PDF page measures 420 × 595.
 plated can export PDFs without opening a window. It uses the style from your settings:
 
 ```sh
-plated --export Kaiserschmarrn.plated.json --out kaiserschmarrn.pdf
+plated --export recipe.plated.json --out recipe.pdf
 plated --export a.plated.json --export b.plated.json --two-up --out cards.pdf
-plated --export Baumkuchen.plated.json --paper A6
+plated --export recipe.plated.json --paper A6
 ```
 
 | Option | Meaning |

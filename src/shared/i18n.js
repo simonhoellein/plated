@@ -37,7 +37,6 @@ export const STRINGS = {
     'library.new': 'Neues Rezept',
     'library.import': 'Rezeptdateien importieren …',
     'library.reveal': 'Ordner öffnen',
-    'library.examples': 'Beispielrezepte laden',
 
     'type.cooking': 'Kochen',
     'type.baking': 'Backen',
@@ -275,7 +274,6 @@ export const STRINGS = {
     'library.new': 'New recipe',
     'library.import': 'Import recipe files …',
     'library.reveal': 'Open folder',
-    'library.examples': 'Load the example recipes',
 
     'type.cooking': 'Cooking',
     'type.baking': 'Baking',

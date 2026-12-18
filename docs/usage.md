@@ -2,7 +2,7 @@
 
 ## The recipe folder
 
-plated keeps every recipe as one file in a folder, `~/Documents/plated` unless you pick another one in **Settings → Recipe folder**. The file is named after the title, for example `Kaiserschmarrn.plated.json`, and gets renamed when the title changes. If two recipes share a title, the second file becomes `Kaiserschmarrn 2.plated.json`.
+plated keeps every recipe as one file in a folder, `~/Documents/plated` unless you pick another one in **Settings → Recipe folder**. The file is named after the title, for example `Rezept.plated.json`, and gets renamed when the title changes. If two recipes share a title, the second file becomes `Rezept 2.plated.json`.
 
 The app watches the folder. A recipe added or changed by Syncthing, Nextcloud or a text editor shows up right away. If the recipe you have open changes on disk while you have no unsaved edits, plated loads the new version and tells you.
 
@@ -62,7 +62,7 @@ Baking recipes have a Baking section. Each stage has:
 
 ### Ingredients
 
-**With amounts** shows an amount, a unit and a name per row, like the table in the Word template. **Bullet list** shows only the name, like the Linsen Daal card.
+**With amounts** shows an amount, a unit and a name per row, like the table in the Word template. **Bullet list** shows only the name.
 
 - Enter adds a row below and Backspace in an empty row removes it. The arrow keys move between rows.
 - The unit field suggests the units from Settings and every unit used in your recipes. Anything else can be typed in, such as "Stangen" or "Zweige". An empty unit is fine ("2 Karotten").
@@ -86,7 +86,7 @@ Text in the Tips field prints under "Tipps:" in a smaller, lighter type. A blank
 
 Recipes that do not fit on one page continue on the next one. plated keeps a heading together with its first row and never ends a page with a subheading. Every page of a longer recipe shows the page number, and the pages after the first one carry the title at the top.
 
-Under **Page breaks** you can start the ingredients, the method or the tips on a new page. The Demi Glace example uses this to put the method on page 2.
+Under **Page breaks** you can start the ingredients, the method or the tips on a new page.
 
 ### Undo
 

@@ -41,9 +41,7 @@ export function renderList() {
   countEl.textContent = String(state.library.filter((e) => e.file || e.recipe.id === state.currentId).length);
   listEl.replaceChildren();
   if (!state.library.length) {
-    listEl.append(h('div', { class: 'library-empty' },
-      h('div', {}, t('library.empty')),
-      h('button', { type: 'button', onclick: loadExamples }, icon('file'), t('library.examples'))));
+    listEl.append(h('div', { class: 'library-empty' }, t('library.empty')));
     return;
   }
   if (!entries.length) {
@@ -192,15 +190,6 @@ function onListKeydown(e) {
     items[items.indexOf(btn) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus();
   } else return;
   e.preventDefault();
-}
-
-async function loadExamples() {
-  try {
-    const list = await api.importExamples();
-    toast(state.t('toast.imported', { n: list.length }), 'success');
-  } catch (err) {
-    toast(state.t('toast.error', { error: err.message }), 'error');
-  }
 }
 
 async function importFiles() {
