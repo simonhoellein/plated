@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  createDavClient, parseServerUrl, parseMultistatus, parseXml, nameInCollection, DavError, MAX_FILE_BYTES,
+  createDavClient, parseServerUrl, parseMultistatus, parseXml, nameInCollection, normalizeEtag, DavError, MAX_FILE_BYTES,
 } from '../src/main/storage/webdav.js';
 import {
   startLogin, pollLogin, fetchUser, revokeAppPassword, davUrl, webUrl, normalizeFolder,
@@ -47,6 +47,14 @@ test('the XML reader decodes entities, drops namespace prefixes and refuses DTDs
   assert.throws(() => parseXml('<!DOCTYPE x [<!ENTITY a "b">]><x>&a;</x>'), { code: 'EPROTOCOL' });
   assert.throws(() => parseXml('<a><b></a>'), { code: 'EPROTOCOL' });
   assert.throws(() => parseMultistatus('<html></html>'), { code: 'EPROTOCOL' });
+});
+
+test('ETags from compressing proxies are mapped back to the file ETag', () => {
+  assert.equal(normalizeEtag('"abc-gzip"'), '"abc"');
+  assert.equal(normalizeEtag('"abc-br"'), '"abc"');
+  assert.equal(normalizeEtag('W/"abc"'), '"abc"');
+  assert.equal(normalizeEtag(' "abc" '), '"abc"');
+  assert.equal(normalizeEtag(''), null);
 });
 
 test('the client creates the folder, writes, lists, reads and deletes', async () => {

@@ -81,6 +81,7 @@ export class SyncEngine {
     this.stopped = true;
     this.focused = true;
     this.failures = 0;
+    this.retries = 0;
     fsSync.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
     this.load();
   }
@@ -274,7 +275,14 @@ export class SyncEngine {
         this.persist();
         this.setStatus('idle');
         this.onSynced();
-        this.schedule(this.retry ? PUSH_DELAY_MS : (this.focused ? POLL_FOCUSED_MS : POLL_BACKGROUND_MS));
+        // Changes that keep failing their precondition are retried soon once, then ever slower.
+        if (this.retry) {
+          this.schedule(this.retries ? BACKOFF_MS[Math.min(this.retries - 1, BACKOFF_MS.length - 1)] : PUSH_DELAY_MS);
+          this.retries += 1;
+        } else {
+          this.retries = 0;
+          this.schedule(this.focused ? POLL_FOCUSED_MS : POLL_BACKGROUND_MS);
+        }
       } catch (err) {
         this.persist();
         if (err.code === 'EAUTH') {

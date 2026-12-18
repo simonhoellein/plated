@@ -65,26 +65,30 @@ function syncBadge() {
   const badge = document.createElement('span');
   badge.className = `sync-state ${kind}`;
   badge.title = state.storage.label;
-  badge.append(icon(ico), document.createTextNode(t(`top.${kind}`)));
+  badge.append(icon(ico), Object.assign(document.createElement('span'), { textContent: t(`top.${kind}`) }));
   return badge;
 }
 
 function updateTopbar() {
   const t = state.t;
   const name = $('recipeName');
-  name.replaceChildren();
+  const status = $('recipeStatus');
   if (!state.recipe) {
-    name.append(Object.assign(document.createElement('span'), { className: 'state-none', textContent: t('state.none') }));
+    name.replaceChildren(Object.assign(document.createElement('span'), { className: 'state-none', textContent: t('state.none') }));
+    name.title = '';
+    status.replaceChildren();
   } else {
-    name.append(document.createTextNode(recipeTitle(state.recipe, t('state.untitled'))));
+    const title = recipeTitle(state.recipe, t('state.untitled'));
+    if (name.textContent !== title || name.firstElementChild) name.textContent = title;
+    name.title = title;
     const s = state.saveState;
     const label = { saved: 'state.saved', edited: 'state.edited', saving: 'state.saving', error: 'state.error' }[s];
     const badge = document.createElement('span');
     badge.className = `state${s === 'saved' ? '' : ' dirty'}${s === 'error' ? ' error' : ''}`;
     badge.textContent = t(label);
-    name.append(badge);
+    status.replaceChildren(badge);
     const synced = syncBadge();
-    if (synced) name.append(synced);
+    if (synced) status.append(synced);
   }
   document.title = state.recipe ? `${recipeTitle(state.recipe, t('state.untitled'))} – plated` : 'plated';
   $('btnUndo').disabled = !canUndo();
@@ -149,9 +153,17 @@ async function start() {
   api.onMenu(onMenu);
   api.onLibraryChanged(() => loadLibrary().catch((err) => console.error(err)));
   api.onLibrarySettings(applyLibrarySettings);
+  // A quick background sync does not make the status lines blink: "syncing" only shows
+  // when it takes a moment.
+  let syncingTimer = null;
   api.onStorageStatus((status) => {
-    state.storage = status;
-    emit('storage');
+    clearTimeout(syncingTimer);
+    const apply = () => {
+      state.storage = status;
+      emit('storage');
+    };
+    if (status?.sync?.state === 'syncing' && state.storage?.sync && state.storage.sync.state !== 'syncing') syncingTimer = setTimeout(apply, 600);
+    else apply();
   });
   api.onStorageSwitched(() => emit('library-folder'));
   window.addEventListener('online', () => api.syncNow().catch(() => {}));

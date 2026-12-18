@@ -81,8 +81,10 @@ export function syncChip() {
     title: `${state.storage.label}\n${label}`,
     onclick: () => {
       if (kind === 'conflict') openConflicts();
-      else if (kind === 'auth') emit('open-panel', 'settings');
-      else api.syncNow().catch((err) => toast(errorText(err), 'error'));
+      else if (kind === 'auth') {
+        emit('settings-tab', 'storage');
+        emit('open-panel', 'settings');
+      } else api.syncNow().catch((err) => toast(errorText(err), 'error'));
     },
   }, icon(kind === 'conflict' || kind === 'auth' || kind === 'error' ? 'alert' : kind === 'syncing' ? 'sync' : 'cloud'), h('span', {}, label));
 }

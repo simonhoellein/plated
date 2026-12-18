@@ -376,20 +376,29 @@ function relogin(server) {
   ];
 }
 
-// A hint that fills in once `load` answers, so the panel does not wait for it.
-function lateHint(load) {
-  const node = h('p', { class: 'hint' }, '…');
-  load().then((text) => {
-    node.textContent = text;
+// A hint that fills in once `load` answers, so the panel does not wait for it. The last answer
+// shows right away on the next paint and the hint is reloaded after every sync, so it neither
+// flashes nor changes height.
+const hintCache = new Map();
+let hintLoaders = [];
+
+function lateHint(name, load) {
+  const key = `${name}\n${state.storage?.server?.label}\n${state.settings.uiLanguage}`;
+  const node = h('p', { class: 'hint' }, hintCache.get(key) ?? '…');
+  const reload = () => load().then((text) => {
+    hintCache.set(key, text);
+    if (node.textContent !== text) node.textContent = text;
   }).catch(() => {
     node.textContent = '';
   });
+  hintLoaders.push(reload);
+  reload();
   return node;
 }
 
 function localRecipesHint() {
   const t = state.t;
-  return lateHint(async () => {
+  return lateHint('local', async () => {
     const list = await api.localRecipes();
     const open = list.filter((c) => !c.onServer).length;
     if (!list.length) return t('copy.none');
@@ -399,7 +408,7 @@ function localRecipesHint() {
 
 function settingsHint() {
   const t = state.t;
-  return lateHint(async () => {
+  return lateHint('settings', async () => {
     const diff = await api.settingsDiff();
     if (!hasDiff(diff)) return t('libsync.same');
     const count = (p) => p.categories.length + p.units.length;
@@ -414,7 +423,7 @@ function serverView(st) {
   return [
     h('div', { class: 'path-box' }, server.label),
     h('p', { class: 'hint' }, t('storage.connectedAs', { user: server.displayName ? `${server.displayName} (${server.user})` : server.user })),
-    h('p', { class: `sync-line ${sync.state}`, role: 'status' }, syncText(sync)),
+    h('p', { class: `sync-line ${sync.state}`, role: 'status', title: syncText(sync) }, syncText(sync)),
     sync.state === 'auth' ? relogin(server) : null,
     sync.conflicts.length ? [
       h('h3', {}, t('storage.conflicts')),
@@ -464,11 +473,24 @@ function pausedServer(st) {
   ];
 }
 
+// What decides the layout of the storage section. Only a change here repaints it; a new sync
+// state, time or pending count just rewrites the status line.
+function storageShape() {
+  const st = state.storage || {};
+  return JSON.stringify([
+    st.active, st.server, st.login, st.secureStorage, st.reveal, Boolean(st.sync), st.sync?.state === 'auth',
+    st.sync?.conflicts.map((c) => [c.id, c.title]), busy, form.setup, form.kind, state.settings.uiLanguage,
+  ]);
+}
+
+let paintedShape = '';
+let paintedSyncState = '';
+
 function paintStorage() {
-  const t = state.t;
   const st = state.storage || { active: 'local', server: null, secureStorage: true };
   const remote = st.active === 'remote' && st.sync;
-  const content = [h('h3', {}, t('settings.storage')), backendSwitch(st)];
+  hintLoaders = [];
+  const content = [backendSwitch(st)];
   if (remote) content.push(serverView(st));
   else if (!st.server && form.setup) content.push(setupForm(st));
   else {
@@ -477,22 +499,41 @@ function paintStorage() {
   }
   if (st.server) {
     content.push(h('div', { class: 'btn-row' },
-      h('button', { type: 'button', class: 'small ghost danger', disabled: busy, onclick: disconnect }, t('storage.disconnect'))));
+      h('button', { type: 'button', class: 'small ghost danger', disabled: busy, onclick: disconnect }, state.t('storage.disconnect'))));
   }
-  if (!st.secureStorage && (st.server || form.setup)) content.push(h('p', { class: 'hint warn' }, t('storage.sessionOnly')));
+  if (!st.secureStorage && (st.server || form.setup)) content.push(h('p', { class: 'hint warn' }, state.t('storage.sessionOnly')));
   fill(storageEl, content);
+  paintedShape = storageShape();
+  paintedSyncState = st.sync?.state || '';
 }
 
+function updateSyncLine() {
+  const sync = state.storage?.sync;
+  const line = storageEl.querySelector('.sync-line');
+  if (!line || !sync) return;
+  const text = syncText(sync);
+  if (line.textContent !== text) line.textContent = text;
+  line.title = text;
+  line.className = `sync-line ${sync.state}`;
+  // A finished sync may have brought recipes or library settings.
+  if (sync.state === 'idle' && paintedSyncState !== 'idle') hintLoaders.forEach((reload) => reload());
+  paintedSyncState = sync.state;
+}
+
+// Repaints the storage section after something changed in it.
 function renderStorage() {
   if (!storageEl?.isConnected) return;
-  // A status update while typing only touches the status line, so the field keeps its focus.
+  // While typing only the status line changes, so the field keeps its focus.
   const active = document.activeElement;
-  if (storageEl.contains(active) && active.tagName === 'INPUT') {
-    const line = storageEl.querySelector('.sync-line');
-    if (line) line.textContent = syncText();
-    return;
-  }
-  paintStorage();
+  if (storageEl.contains(active) && active.tagName === 'INPUT') updateSyncLine();
+  else paintStorage();
+}
+
+// A status update from main: repaints only when the layout has to change.
+function storageChanged() {
+  if (!storageEl?.isConnected) return;
+  if (storageShape() === paintedShape) updateSyncLine();
+  else renderStorage();
 }
 
 function storageSection() {
@@ -507,12 +548,10 @@ function authorFromServer() {
   return st?.active === 'remote' && st.server?.type === 'nextcloud' && Boolean(st.server.displayName);
 }
 
-export function buildSettingsPanel() {
+function generalTab() {
   const t = state.t;
   const s = state.settings;
-  fill(root(),
-    h('header', { class: 'panel-head' }, h('h2', {}, t('settings.title'))),
-    h('h3', {}, t('settings.general')),
+  return [
     h('label', {}, t('settings.language'), h('select', {
       onchange: (e) => updateSettings({ uiLanguage: e.target.value }),
     }, h('option', { value: 'de', selected: s.uiLanguage === 'de' }, 'Deutsch'), h('option', { value: 'en', selected: s.uiLanguage === 'en' }, 'English'))),
@@ -527,13 +566,40 @@ export function buildSettingsPanel() {
       })),
     authorFromServer() ? h('p', { class: 'hint' }, t('settings.authorFromServer')) : null,
 
-    storageSection(),
-
-    h('div', {}, categoriesSection()),
-    h('div', {}, unitsSection()),
-
     h('h3', {}, t('settings.about')),
     h('p', { class: 'hint' }, 'plated · ', t('settings.version', { v: state.appInfo.version })),
+  ];
+}
+
+const TABS = [
+  ['general', 'settings.general', () => generalTab()],
+  ['storage', 'settings.storage', () => storageSection()],
+  ['library', 'settings.catsUnits', () => [h('div', {}, categoriesSection()), h('div', {}, unitsSection())]],
+];
+let tab = 'general';
+
+function showTab(next) {
+  if (next === tab) return;
+  tab = next;
+  buildSettingsPanel();
+  root().scrollTop = 0;
+}
+
+export function buildSettingsPanel() {
+  const t = state.t;
+  storageEl = null;
+  fill(root(),
+    h('div', { class: 'settings-head' },
+      h('header', { class: 'panel-head' }, h('h2', {}, t('settings.title'))),
+      h('div', { class: 'settings-tabs', role: 'tablist', 'aria-label': t('settings.title') },
+        TABS.map(([id, label]) => h('button', {
+          type: 'button',
+          role: 'tab',
+          class: id === tab ? 'active' : '',
+          'aria-selected': String(id === tab),
+          onclick: () => showTab(id),
+        }, t(label))))),
+    h('div', { class: 'settings-body', role: 'tabpanel' }, TABS.find(([id]) => id === tab)[2]()),
   );
 }
 
@@ -544,4 +610,9 @@ on('library', () => {
   }
 });
 
-on('storage', renderStorage);
+on('storage', storageChanged);
+
+// Asked for from elsewhere, e.g. "Edit categories" in the editor.
+on('settings-tab', (next) => {
+  if (TABS.some(([id]) => id === next)) tab = next;
+});

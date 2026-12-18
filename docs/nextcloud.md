@@ -42,7 +42,7 @@ Set the switch in **Settings → Storage** to **Server**, pick **WebDAV** and en
 
 The switch in **Settings → Storage** changes between the server folder and your local folder at any time. The server login and plated's copy of the server folder stay, so switching back needs no new login. While the switch is on the local folder, plated does not sync; changes on the server come in when you switch back, and changes you made to the server copy before switching go out first.
 
-Each folder keeps its own categories, units and style. Switching takes them along. **Categories and units → Match up …** in the settings lists what only one side has and adds it to the server, to the local folder or to both. Nothing is deleted or renamed; a category that exists on both sides keeps the name and colour of the side it is added to.
+Each folder keeps its own categories, units and style. Switching takes them along. **Categories and units → Match up …** in **Settings → Storage** lists what only one side has and adds it to the server, to the local folder or to both. Nothing is deleted or renamed; a category that exists on both sides keeps the name and colour of the side it is added to.
 
 **Remove server** is for good: it revokes the login and deletes plated's copy of the server folder. The recipes on the server stay. By default plated first copies every recipe from the server into the local folder, with the categories and units the local folder lacks, so you keep working with them. Recipes already in the local folder are not copied twice. Untick the option to leave the local folder as it is.
 

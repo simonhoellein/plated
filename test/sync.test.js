@@ -231,6 +231,18 @@ test('a broken local copy of the library settings never overwrites the shared on
   assert.deepEqual(me.library.readConfig().units, ['g', 'Becher', 'Tasse']);
 });
 
+test('ETags changed by a compressing proxy do not block writes', async (t) => {
+  const { server, person } = await setup(t);
+  server.state.gzipEtags = true;
+  server.put(LIBRARY_CONFIG_FILE, libraryConfigJson(normalizeLibraryConfig({ units: ['g'] })));
+  const me = await person();
+  await me.sync();
+  me.library.writeConfig(normalizeLibraryConfig({ units: ['g', 'Becher'] }));
+  const status = await me.sync();
+  assert.equal(status.pending, 0);
+  assert.deepEqual(normalizeLibraryConfig(JSON.parse(server.read(LIBRARY_CONFIG_FILE))).units, ['g', 'Becher']);
+});
+
 test('the sync state survives a restart', async (t) => {
   const { server, person } = await setup(t);
   const me = await person();
