@@ -255,9 +255,9 @@ export function buildLibrary() {
       renderList();
     },
   },
-  h('option', { value: '', selected: !f.category }, t('library.allCategories')),
-  state.settings.categories.map((c) => h('option', { value: c.id, selected: f.category === c.id }, c.name)),
-  h('option', { value: '__none', selected: f.category === '__none' }, t('library.noCategory')));
+  h('option', { value: '', selected: !f.category, dataset: { icon: 'tag' } }, t('library.allCategories')),
+  state.settings.categories.map((c) => h('option', { value: c.id, selected: f.category === c.id, dataset: { swatch: c.color } }, c.name)),
+  h('option', { value: '__none', selected: f.category === '__none', dataset: { swatch: '' } }, t('library.noCategory')));
 
   countEl = h('span', { class: 'badge' });
   listEl = h('div', { class: 'recipe-list', role: 'list', oncontextmenu: onContextMenu, onkeydown: onListKeydown });

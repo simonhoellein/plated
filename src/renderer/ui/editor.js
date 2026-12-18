@@ -3,11 +3,12 @@
 
 import { h, icon, iconButton, rawSvg, autoGrow } from '../lib/dom.js';
 import { state, on, change, mutate, updateSettings, emit } from '../lib/store.js';
-import { emptyIngredient, emptyGroup, emptyStep, emptyStage, categoryColor, SECTION_BREAKS } from '../../shared/model.js';
+import { emptyIngredient, emptyGroup, emptyStep, emptyStage, SECTION_BREAKS } from '../../shared/model.js';
 import { HEAT_MODES, RACKS } from '../../shared/baking.js';
 import { cardStrings } from '../../shared/i18n.js';
 import { parseIngredientText, customUnits } from '../../shared/units.js';
 import { pasteDialog } from './dialogs.js';
+import { enhanceSelect } from './select.js';
 
 const root = () => document.getElementById('editor');
 
@@ -117,24 +118,29 @@ function header() {
 }
 
 // Who created the recipe. The choices are your own name and everyone who owns a recipe in
-// the library. The name is shown as text with the native select laid over it, so the control is
-// exactly as wide as the name.
+// the library. The field is a quiet button showing the name, so it is exactly as wide as the name.
 function ownerSelect() {
   const t = state.t;
   const r = state.recipe;
   const names = new Set([state.settings.author.trim(), r.owner, ...state.library.map((e) => e.recipe.owner)].filter(Boolean));
   const text = h('span', { class: 'owner-name' }, r.owner || t('editor.noOwner'));
-  return h('label', { class: `owner-field${r.owner ? '' : ' empty'}`, title: [r.owner, t('editor.ownerHint')].filter(Boolean).join('\n') }, icon('user'), text, icon('down'),
-    h('select', {
-      dataset: { path: 'owner' },
-      'aria-label': t('editor.owner'),
-      onchange: (e) => {
-        text.textContent = e.target.value || t('editor.noOwner');
-        e.target.parentElement.classList.toggle('empty', !e.target.value);
-      },
+  const button = h('button', {
+    type: 'button',
+    class: `owner-field${r.owner ? '' : ' empty'}`,
+    title: [r.owner, t('editor.ownerHint')].filter(Boolean).join('\n'),
+  }, icon('user'), text, icon('down', 'ico select-chevron'));
+  const select = h('select', {
+    dataset: { path: 'owner' },
+    'aria-label': t('editor.owner'),
+    onchange: (e) => {
+      text.textContent = e.target.value || t('editor.noOwner');
+      button.classList.toggle('empty', !e.target.value);
     },
-    h('option', { value: '', selected: !r.owner }, t('editor.noOwner')),
-    [...names].sort((a, b) => a.localeCompare(b)).map((name) => h('option', { value: name, selected: r.owner === name }, name))));
+  },
+  h('option', { value: '', selected: !r.owner }, t('editor.noOwner')),
+  [...names].sort((a, b) => a.localeCompare(b)).map((name) => h('option', { value: name, selected: r.owner === name, dataset: { icon: 'user' } }, name)));
+  enhanceSelect(select, { trigger: button });
+  return h('span', { class: 'owner-wrap' }, button, select);
 }
 
 function metaFields() {
@@ -157,13 +163,11 @@ function metaFields() {
         }),
       }, icon('wrap'))),
     h('div', { class: 'grid-meta' },
-      h('label', {}, t('editor.category'), h('div', { class: 'field-row' },
-        h('span', { class: 'cat-swatch', style: { background: categoryColor(cats, r.category) || 'transparent' } }),
-        h('select', { dataset: { path: 'category' } },
-        h('option', { value: '', selected: !r.category }, t('editor.noCategory')),
-        cats.map((c) => h('option', { value: c.id, selected: r.category === c.id }, c.name)),
-        !known && r.category ? h('option', { value: r.category, selected: true }, r.category) : null,
-        h('option', { value: '__edit' }, t('editor.editCategories'))))),
+      h('label', {}, t('editor.category'), h('select', { dataset: { path: 'category' } },
+        h('option', { value: '', selected: !r.category, dataset: { swatch: '' } }, t('editor.noCategory')),
+        cats.map((c) => h('option', { value: c.id, selected: r.category === c.id, dataset: { swatch: c.color } }, c.name)),
+        !known && r.category ? h('option', { value: r.category, selected: true, dataset: { swatch: '' } }, r.category) : null,
+        h('option', { value: '__edit', dataset: { action: '', icon: 'settings' } }, t('editor.editCategories')))),
       h('label', {}, t('editor.portions'), input('portions.amount', { placeholder: '4', inputmode: 'decimal', maxlength: 20 })),
       h('label', {}, t('editor.portionsLabel'), input('portions.label', {
         placeholder: cardStrings(state.settings.style.cardLanguage).portions, maxlength: 60,
@@ -503,10 +507,6 @@ function onInput(event) {
     return;
   }
   setPath(path, node.value);
-  if (path === 'category') {
-    const swatch = node.parentElement.querySelector('.cat-swatch');
-    if (swatch) swatch.style.background = categoryColor(state.settings.categories, node.value) || 'transparent';
-  }
   if (node.tagName === 'TEXTAREA') autoGrow(node);
 }
 
