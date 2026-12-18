@@ -59,10 +59,11 @@ export async function flushSettings() {
   pendingPatch = {};
 }
 
-// Categories, units or style of the library changed elsewhere (another person, a sync merge).
+// Categories, units or style of the library changed elsewhere (another person, a sync merge),
+// or the author name came from Nextcloud.
 export function applyLibrarySettings(patch) {
   const changed = Object.fromEntries(Object.entries(patch || {})
-    .filter(([k, v]) => ['categories', 'units', 'style'].includes(k) && JSON.stringify(v) !== JSON.stringify(state.settings[k])));
+    .filter(([k, v]) => ['categories', 'units', 'style', 'author'].includes(k) && JSON.stringify(v) !== JSON.stringify(state.settings[k])));
   if (!Object.keys(changed).length) return;
   state.settings = { ...state.settings, ...changed };
   emit('settings', changed);
@@ -202,7 +203,7 @@ export function change(key, { structure = false } = {}) {
   scheduleSave();
   emit('recipe:changed', { key, structure });
   if (structure) emit('recipe:structure');
-  if (key === 'title' || key === 'category' || key === 'type') emit('library');
+  if (key === 'title' || key === 'category' || key === 'type' || key === 'owner') emit('library');
 }
 
 export function mutate(key, fn) {
@@ -295,6 +296,7 @@ export function saveOnClose() {
 export function newRecipe() {
   const f = state.filter;
   const recipe = createRecipe({
+    owner: state.settings.author,
     type: f.type === 'baking' ? 'baking' : 'cooking',
     category: f.category && f.category !== '__none' ? f.category : '',
   });
@@ -317,6 +319,7 @@ export async function duplicateRecipe(id = state.currentId) {
   const copy = normalizeRecipe({
     ...JSON.parse(JSON.stringify(source)),
     id: uid(),
+    owner: state.settings.author,
     title: `${recipeTitle(source, state.t('state.untitled'))} (2)`,
     created: today(),
   });

@@ -171,31 +171,35 @@ export class SyncEngine {
     return new Set(this.state.conflicts.flatMap((c) => [c.name, c.remoteName]).filter(Boolean));
   }
 
-  // Local changes the server does not have yet.
-  pending(local = this.scanLocal()) {
+  // Names of local changes the server does not have yet.
+  pendingNames(local = this.scanLocal()) {
     const blocked = this.blockedNames();
     const names = new Set([...Object.keys(this.state.index), ...local.keys()]);
-    let n = 0;
-    for (const name of names) {
-      if (blocked.has(name)) continue;
-      if (local.get(name)?.hash !== this.state.index[name]?.hash) n += 1;
-    }
-    return n;
+    return [...names].filter((name) => !blocked.has(name) && local.get(name)?.hash !== this.state.index[name]?.hash);
+  }
+
+  pending(local) {
+    return this.pendingNames(local).length;
   }
 
   // ---- Status and scheduling ----
 
   getStatus() {
-    return {
+    const names = this.pendingNames();
+    const status = {
       state: this.status.state,
       error: this.status.error,
       code: this.status.code,
-      pending: this.pending(),
+      pending: 0,
+      pendingFiles: [],
       lastSync: this.state.lastSync,
       conflicts: this.state.conflicts.map((c) => ({
         id: c.id, kind: c.kind, name: c.name, remoteName: c.remoteName, recipeId: c.recipeId, title: c.title, actions: CONFLICT_ACTIONS[c.kind],
       })),
     };
+    status.pending = names.length;
+    status.pendingFiles = names.slice(0, 1000);
+    return status;
   }
 
   setStatus(state, err = null) {

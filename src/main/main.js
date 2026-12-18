@@ -70,8 +70,16 @@ storage.initStorage({
   onStatus: (status) => mainWindow?.webContents.send('storage:status', status),
   seedConfig: () => librarySeed(),
   copyTitle: (title) => translator(uiLanguage)('sync.copyTitle', { title: title || translator(uiLanguage)('state.untitled') }),
-  saveAccount: (account) => updateSettings({ storage: account }, { internal: true }),
+  saveStorage: (value) => updateSettings({ storage: value }, { internal: true }),
+  onDisplayName: (name) => setAuthor(name),
 });
+
+// With Nextcloud, the author name is the full name of the Nextcloud account.
+async function setAuthor(name) {
+  if (!name || (await loadSettings()).author === name) return;
+  await updateSettings({ author: name }, { internal: true });
+  mainWindow?.webContents.send('settings:library', { author: name });
+}
 useLibraryConfig({ get: () => storage.libraryConfig(), set: (config) => storage.writeLibraryConfig(config) });
 
 // The library switched (other folder, connected or disconnected): the window reloads it.
@@ -114,7 +122,7 @@ handle('library:import', async () => {
 });
 handle('library:choose', async () => {
   const settings = await loadSettings();
-  if (settings.storage.type !== 'local') throw new Error('Disconnect from the server first');
+  if (settings.storage.active !== 'local') throw new Error('Switch to the local folder first');
   const res = await dialog.showOpenDialog(mainWindow, {
     defaultPath: settings.libraryPath,
     properties: ['openDirectory', 'createDirectory'],
@@ -144,10 +152,22 @@ handle('storage:cancelLogin', () => {
   storage.cancelLogin();
   return true;
 });
-handle('storage:disconnect', async () => {
-  const status = await storage.disconnect({ libraryPath: (await loadSettings()).libraryPath });
+handle('storage:disconnect', async (payload) => {
+  const result = await storage.disconnect({ importAll: payload?.importAll === true });
+  librarySwitched();
+  return result;
+});
+handle('storage:settingsDiff', () => storage.librarySettingsDiff());
+handle('storage:syncSettings', (direction) => storage.syncLibrarySettings(text(direction, 10)));
+handle('storage:switch', async (which) => {
+  const status = await storage.switchTo(text(which, 10));
   librarySwitched();
   return status;
+});
+handle('storage:localRecipes', () => storage.localRecipes());
+handle('storage:copyLocal', async (files) => {
+  if (!Array.isArray(files) || files.length > 10000) throw new Error('Invalid input');
+  return storage.copyLocalRecipes(files.map((f) => text(f, 300)), (await loadSettings()).author);
 });
 handle('storage:sync', () => storage.syncNow());
 handle('storage:resolve', (payload) => storage.resolveConflict(text(payload?.id, 100), text(payload?.action, 20)));

@@ -6,7 +6,7 @@ import { api } from '../lib/api.js';
 import { categoryId, nextCategoryColor } from '../../shared/model.js';
 import { DEFAULT_UNITS, normalizeUnits } from '../../shared/units.js';
 import {
-  chooseDialog, confirmDialog, toast, waitDialog,
+  chooseDialog, connectedDialog, copyDialog, removeServerDialog, settingsSyncDialog, toast, waitDialog,
 } from './dialogs.js';
 import { updateUnitList } from './editor.js';
 import { errorText, resolveConflict, syncText } from './sync.js';
@@ -134,7 +134,7 @@ function unitsSection() {
 
 // What was typed into the server forms survives the panel being rebuilt.
 const form = {
-  kind: 'nextcloud', server: '', folder: 'plated', url: '', user: '', password: '',
+  setup: false, kind: 'nextcloud', server: '', folder: 'plated', url: '', user: '', password: '',
 };
 let storageEl = null;
 let busy = false;
@@ -167,6 +167,46 @@ async function run(fn) {
   }
 }
 
+// After a new connection: what is shared now, then whether to copy the local recipes.
+async function afterConnect(result) {
+  state.storage = result.status;
+  await connectedDialog({ label: result.status.label, shared: result.shared, displayName: result.displayName });
+  if (result.shared === 'server') await offerSettingsSync({ quiet: true });
+  await offerCopy({ quiet: true });
+}
+
+const hasDiff = (diff) => Boolean(diff) && [diff.toServer, diff.toLocal].some((p) => p.categories.length + p.units.length > 0);
+
+// Categories and units that only the local folder or only the server has.
+async function offerSettingsSync({ quiet = false } = {}) {
+  const t = state.t;
+  const diff = await api.settingsDiff();
+  if (!hasDiff(diff)) {
+    if (!quiet) toast(t('libsync.same'));
+    return;
+  }
+  const direction = await settingsSyncDialog(diff);
+  if (!direction) return;
+  await api.syncSettings(direction);
+  toast(t('libsync.done'), 'success');
+  renderStorage();
+}
+
+// Copies local recipes to the server. quiet: say nothing when there is nothing to copy.
+async function offerCopy({ quiet = false } = {}) {
+  const t = state.t;
+  const candidates = await api.localRecipes();
+  if (!candidates.some((c) => !c.onServer)) {
+    if (!quiet) toast(t(candidates.length ? 'copy.allThere' : 'copy.none'));
+    return;
+  }
+  const files = await copyDialog(candidates);
+  if (!files?.length) return;
+  const { copied, skipped } = await api.copyLocal(files);
+  toast(t('copy.done', { n: copied.length }) + (skipped ? ` ${t('copy.skipped', { n: skipped })}` : ''), 'success');
+  renderStorage();
+}
+
 // The login runs in the browser; the window waits behind a dialog, so nothing is edited while
 // the library switches.
 function loginNextcloud(server, folder) {
@@ -178,12 +218,18 @@ function loginNextcloud(server, folder) {
       text: t('storage.waitText', { server: server.trim() }),
       onCancel: () => api.cancelLogin().catch(() => {}),
     });
+    const relogin = Boolean(state.storage?.server);
+    let result;
     try {
-      state.storage = await api.connectNextcloud({ server: server.trim(), folder: folder.trim() });
-      toast(t('storage.connected', { label: state.storage.label }), 'success');
+      result = await api.connectNextcloud({ server: server.trim(), folder: folder.trim() });
     } finally {
       wait.close();
     }
+    form.setup = false;
+    if (relogin) {
+      state.storage = result.status;
+      toast(t('storage.connected', { label: result.status.label }), 'success');
+    } else await afterConnect(result);
   });
 }
 
@@ -191,8 +237,32 @@ function connectWebdav(url, user, password) {
   const t = state.t;
   return run(async () => {
     await prepareSwitch();
-    state.storage = await api.connectWebdav({ url: url.trim(), user: user.trim(), password });
-    toast(t('storage.connected', { label: state.storage.label }), 'success');
+    const relogin = Boolean(state.storage?.server);
+    const result = await api.connectWebdav({ url: url.trim(), user: user.trim(), password });
+    form.setup = false;
+    if (relogin) {
+      state.storage = result.status;
+      toast(t('storage.connected', { label: result.status.label }), 'success');
+    } else await afterConnect(result);
+  });
+}
+
+function switchTo(which) {
+  const st = state.storage;
+  if (which === 'remote' && !st?.server) {
+    form.setup = true;
+    renderStorage();
+    return;
+  }
+  if (which === 'local' && st?.active !== 'remote') {
+    form.setup = false;
+    renderStorage();
+    return;
+  }
+  if ((which === 'remote') === (st?.active === 'remote')) return;
+  run(async () => {
+    await prepareSwitch();
+    state.storage = await api.switchStorage(which);
   });
 }
 
@@ -200,17 +270,12 @@ function disconnect() {
   const t = state.t;
   return run(async () => {
     await prepareSwitch();
-    state.storage = await api.syncNow().catch(() => state.storage);
-    const pending = state.storage?.sync?.pending || 0;
-    const ok = await confirmDialog({
-      title: t('storage.disconnectTitle'),
-      text: [t('storage.disconnectText'), pending ? t('storage.disconnectPending', { n: pending }) : ''].filter(Boolean).join(' '),
-      ok: t('storage.disconnect'),
-      danger: true,
-    });
-    if (!ok) return;
-    state.storage = await api.disconnect();
-    toast(t('storage.disconnected'), 'success');
+    if (state.storage?.active === 'remote') state.storage = await api.syncNow().catch(() => state.storage);
+    const choice = await removeServerDialog({ pending: state.storage?.sync?.pending || 0 });
+    if (!choice) return;
+    const { status, imported } = await api.disconnect(choice);
+    state.storage = status;
+    toast(choice.importAll ? t(imported === 1 ? 'storage.disconnectedImportedOne' : 'storage.disconnectedImported', { n: imported }) : t('storage.disconnected'), 'success');
   });
 }
 
@@ -227,9 +292,35 @@ async function chooseFolder() {
   }
 }
 
-function localView(st) {
+function backendSwitch(st) {
   const t = state.t;
-  const s = state.settings;
+  const remote = st.active === 'remote' || (!st.server && form.setup);
+  const option = (which, label, on) => h('button', {
+    type: 'button',
+    role: 'radio',
+    class: on ? 'active' : '',
+    'aria-checked': String(on),
+    disabled: busy || st.login === 'pending',
+    onclick: () => switchTo(which),
+  }, icon(which === 'remote' ? 'cloud' : 'folder'), label);
+  return h('div', { class: 'segmented storage-switch', role: 'radiogroup', 'aria-label': t('settings.storage') },
+    option('local', t('storage.local'), !remote),
+    option('remote', st.server ? t(st.server.type === 'nextcloud' ? 'storage.nextcloud' : 'storage.webdav') : t('storage.server'), remote));
+}
+
+function localFolder() {
+  const t = state.t;
+  return [
+    h('div', { class: 'path-box' }, state.dir || state.settings.libraryPath),
+    h('div', { class: 'btn-row' },
+      h('button', { type: 'button', class: 'small', onclick: chooseFolder }, icon('folder'), t('settings.change')),
+      h('button', { type: 'button', class: 'small ghost', onclick: () => api.revealLibrary().catch((err) => toast(err.message, 'error')) }, t('settings.reveal'))),
+    h('p', { class: 'hint' }, t('settings.libraryHint')),
+  ];
+}
+
+function setupForm(st) {
+  const t = state.t;
   const nextcloud = form.kind === 'nextcloud';
   const kindButton = (kind, label) => h('button', {
     type: 'button',
@@ -242,18 +333,10 @@ function localView(st) {
   }, label);
   const pending = busy || st.login === 'pending';
   return [
-    h('h3', {}, t('settings.library')),
-    h('div', { class: 'path-box' }, state.dir || s.libraryPath),
-    h('div', { class: 'btn-row' },
-      h('button', { type: 'button', class: 'small', onclick: chooseFolder }, icon('folder'), t('settings.change')),
-      h('button', { type: 'button', class: 'small ghost', onclick: () => api.revealLibrary().catch((err) => toast(err.message, 'error')) }, t('settings.reveal'))),
-    h('p', { class: 'hint' }, t('settings.libraryHint')),
-
-    h('h3', {}, t('settings.storage')),
     h('p', { class: 'hint' }, t('storage.intro')),
     h('div', { class: 'segmented storage-kind' }, kindButton('nextcloud', t('storage.nextcloud')), kindButton('webdav', t('storage.webdav'))),
     nextcloud ? [
-      field(t('storage.server'), 'server', { placeholder: 'cloud.example.com', inputmode: 'url' }),
+      field(t('storage.serverAddress'), 'server', { placeholder: 'cloud.example.com', inputmode: 'url' }),
       field(t('storage.folder'), 'folder', { placeholder: 'plated' }),
       h('p', { class: 'hint' }, t('storage.folderHint')),
       h('div', { class: 'btn-row' }, h('button', {
@@ -275,29 +358,64 @@ function localView(st) {
         onclick: () => connectWebdav(form.url, form.user, form.password),
       }, icon('cloud'), t('storage.connect'))),
     ],
-    st.secureStorage ? null : h('p', { class: 'hint warn' }, t('storage.sessionOnly')),
   ];
 }
 
-function remoteView(st) {
+function relogin(server) {
   const t = state.t;
-  const sync = st.sync;
-  const relogin = sync.state === 'auth' ? (st.type === 'nextcloud'
-    ? h('div', { class: 'btn-row' }, h('button', {
-      type: 'button', class: 'small primary', disabled: busy, onclick: () => loginNextcloud(st.server, st.folder),
-    }, icon('cloud'), t('storage.relogin')))
-    : [
-      field(t('storage.password'), 'password', { type: 'password', autocomplete: 'current-password' }),
-      h('div', { class: 'btn-row' }, h('button', {
-        type: 'button', class: 'small primary', disabled: busy, onclick: () => connectWebdav(st.url, st.user, form.password),
-      }, icon('cloud'), t('storage.relogin'))),
-    ]) : null;
+  if (server.type === 'nextcloud') {
+    return h('div', { class: 'btn-row' }, h('button', {
+      type: 'button', class: 'small primary', disabled: busy, onclick: () => loginNextcloud(server.server, server.folder),
+    }, icon('cloud'), t('storage.relogin')));
+  }
   return [
-    h('h3', {}, t('settings.storage')),
-    h('div', { class: 'path-box' }, st.label),
-    h('p', { class: 'hint' }, t('storage.connectedAs', { user: st.user })),
+    field(t('storage.password'), 'password', { type: 'password', autocomplete: 'current-password' }),
+    h('div', { class: 'btn-row' }, h('button', {
+      type: 'button', class: 'small primary', disabled: busy, onclick: () => connectWebdav(server.url, server.user, form.password),
+    }, icon('cloud'), t('storage.relogin'))),
+  ];
+}
+
+// A hint that fills in once `load` answers, so the panel does not wait for it.
+function lateHint(load) {
+  const node = h('p', { class: 'hint' }, '…');
+  load().then((text) => {
+    node.textContent = text;
+  }).catch(() => {
+    node.textContent = '';
+  });
+  return node;
+}
+
+function localRecipesHint() {
+  const t = state.t;
+  return lateHint(async () => {
+    const list = await api.localRecipes();
+    const open = list.filter((c) => !c.onServer).length;
+    if (!list.length) return t('copy.none');
+    return open ? t(open === 1 ? 'copy.openOne' : 'copy.open', { n: open }) : t('copy.allThere');
+  });
+}
+
+function settingsHint() {
+  const t = state.t;
+  return lateHint(async () => {
+    const diff = await api.settingsDiff();
+    if (!hasDiff(diff)) return t('libsync.same');
+    const count = (p) => p.categories.length + p.units.length;
+    return t('libsync.summary', { local: count(diff.toServer), server: count(diff.toLocal) });
+  });
+}
+
+function serverView(st) {
+  const t = state.t;
+  const { sync, server } = st;
+  const fail = (err) => toast(t('toast.error', { error: errorText(err) }), 'error');
+  return [
+    h('div', { class: 'path-box' }, server.label),
+    h('p', { class: 'hint' }, t('storage.connectedAs', { user: server.displayName ? `${server.displayName} (${server.user})` : server.user })),
     h('p', { class: `sync-line ${sync.state}`, role: 'status' }, syncText(sync)),
-    relogin,
+    sync.state === 'auth' ? relogin(server) : null,
     sync.conflicts.length ? [
       h('h3', {}, t('storage.conflicts')),
       sync.conflicts.map((c) => h('div', { class: 'conflict-row' },
@@ -312,16 +430,57 @@ function remoteView(st) {
         disabled: busy || sync.state === 'auth',
         onclick: () => api.syncNow().catch((err) => toast(errorText(err), 'error')),
       }, icon('sync'), t('storage.syncNow')),
-      st.reveal === 'web' ? h('button', { type: 'button', class: 'small ghost', onclick: () => api.revealLibrary().catch((err) => toast(err.message, 'error')) }, t('storage.openWeb')) : null,
-      h('button', { type: 'button', class: 'small ghost danger', disabled: busy, onclick: disconnect }, t('storage.disconnect'))),
+      st.reveal === 'web' ? h('button', {
+        type: 'button', class: 'small', onclick: () => api.revealLibrary().catch((err) => toast(err.message, 'error')),
+      }, icon('external'), t('storage.openWeb')) : null),
     h('p', { class: 'hint' }, t('storage.sharedHint')),
-    st.secureStorage ? null : h('p', { class: 'hint warn' }, t('storage.sessionOnly')),
+
+    h('h3', {}, t('storage.localRecipes')),
+    localRecipesHint(),
+    h('div', { class: 'btn-row' }, h('button', {
+      type: 'button',
+      class: 'small primary',
+      disabled: busy,
+      onclick: () => offerCopy().catch(fail),
+    }, icon('upload'), t('storage.copyLocal'))),
+
+    h('h3', {}, t('libsync.heading')),
+    settingsHint(),
+    h('div', { class: 'btn-row' }, h('button', {
+      type: 'button',
+      class: 'small',
+      disabled: busy,
+      onclick: () => offerSettingsSync().catch(fail),
+    }, icon('sync'), t('libsync.button'))),
+  ];
+}
+
+// A server is set up, but the switch is on the local folder.
+function pausedServer(st) {
+  const t = state.t;
+  return [
+    h('h3', {}, t('storage.server')),
+    h('p', { class: 'hint' }, `${st.server.label} · ${t('storage.paused')}`),
   ];
 }
 
 function paintStorage() {
-  const st = state.storage || { type: 'local', secureStorage: true };
-  fill(storageEl, st.sync ? remoteView(st) : localView(st));
+  const t = state.t;
+  const st = state.storage || { active: 'local', server: null, secureStorage: true };
+  const remote = st.active === 'remote' && st.sync;
+  const content = [h('h3', {}, t('settings.storage')), backendSwitch(st)];
+  if (remote) content.push(serverView(st));
+  else if (!st.server && form.setup) content.push(setupForm(st));
+  else {
+    content.push(localFolder());
+    if (st.server) content.push(pausedServer(st));
+  }
+  if (st.server) {
+    content.push(h('div', { class: 'btn-row' },
+      h('button', { type: 'button', class: 'small ghost danger', disabled: busy, onclick: disconnect }, t('storage.disconnect'))));
+  }
+  if (!st.secureStorage && (st.server || form.setup)) content.push(h('p', { class: 'hint warn' }, t('storage.sessionOnly')));
+  fill(storageEl, content);
 }
 
 function renderStorage() {
@@ -342,6 +501,12 @@ function storageSection() {
   return storageEl;
 }
 
+// While a Nextcloud library is open, the author is the full name from Nextcloud.
+function authorFromServer() {
+  const st = state.storage;
+  return st?.active === 'remote' && st.server?.type === 'nextcloud' && Boolean(st.server.displayName);
+}
+
 export function buildSettingsPanel() {
   const t = state.t;
   const s = state.settings;
@@ -351,13 +516,16 @@ export function buildSettingsPanel() {
     h('label', {}, t('settings.language'), h('select', {
       onchange: (e) => updateSettings({ uiLanguage: e.target.value }),
     }, h('option', { value: 'de', selected: s.uiLanguage === 'de' }, 'Deutsch'), h('option', { value: 'en', selected: s.uiLanguage === 'en' }, 'English'))),
-    h('label', {}, t('settings.author'), h('input', {
-      type: 'text',
-      value: s.author,
-      maxlength: 120,
-      placeholder: t('settings.authorPlaceholder'),
-      onchange: (e) => updateSettings({ author: e.target.value }),
-    })),
+    authorFromServer()
+      ? h('div', { class: 'static-field' }, h('span', { class: 'static-label' }, t('settings.author')), h('div', { class: 'path-box static-value' }, icon('user'), s.author))
+      : h('label', {}, t('settings.author'), h('input', {
+        type: 'text',
+        value: s.author,
+        maxlength: 120,
+        placeholder: t('settings.authorPlaceholder'),
+        onchange: (e) => updateSettings({ author: e.target.value }),
+      })),
+    authorFromServer() ? h('p', { class: 'hint' }, t('settings.authorFromServer')) : null,
 
     storageSection(),
 
@@ -370,7 +538,7 @@ export function buildSettingsPanel() {
 }
 
 on('library', () => {
-  if (state.panel === 'settings' && !state.storage?.sync) {
+  if (state.panel === 'settings' && state.storage?.active !== 'remote') {
     const box = root().querySelector('.storage-section .path-box');
     if (box) box.textContent = state.dir || state.settings.libraryPath;
   }

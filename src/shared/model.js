@@ -44,6 +44,11 @@ const str = (value) => (value === null || value === undefined ? '' : String(valu
 // only keep a hostile file from making the app slow.
 const text = (value, max) => str(value).slice(0, max);
 const list = (value, max) => (Array.isArray(value) ? value.slice(0, max) : []);
+
+// A person's name: one line, no control characters.
+export function ownerName(value) {
+  return str(value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
 const isColor = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const isDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const filled = (text) => str(text).trim() !== '';
@@ -99,6 +104,9 @@ export function normalizeRecipe(raw) {
     version: SCHEMA_VERSION,
     id: text(r.id, 100) || uid(),
     title: text(r.title, 300),
+    // Who created the recipe, as a display name. Informational only: anyone who can edit the
+    // file can change it.
+    owner: ownerName(r.owner),
     titleFit: TITLE_FITS.includes(r.titleFit) ? r.titleFit : 'shrink',
     type: RECIPE_TYPES.includes(r.type) ? r.type : 'cooking',
     category: text(r.category, 80),
@@ -207,7 +215,7 @@ export function recipeFileName(recipe, suffix = '') {
 }
 
 export function searchText(recipe) {
-  const parts = [recipe.title];
+  const parts = [recipe.title, recipe.owner];
   for (const g of recipe.ingredients.groups) {
     parts.push(g.title);
     for (const i of g.items) parts.push(i.name);

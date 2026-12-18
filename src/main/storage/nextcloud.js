@@ -6,6 +6,7 @@
 // app password for plated, which shows up under Settings → Security → Devices & sessions.
 
 import { DavError, basicAuth, httpRequest, parseServerUrl } from './webdav.js';
+import { ownerName } from '../../shared/model.js';
 
 const LOGIN_TIMEOUT_MS = 20 * 60 * 1000; // Nextcloud keeps a login flow token for 20 minutes.
 const POLL_MS = 2000;
@@ -127,15 +128,18 @@ const ocsHeaders = (loginName, appPassword, userAgent) => ({
   'User-Agent': userAgent,
 });
 
-// The user id for the WebDAV path. With OpenID Connect it often differs from the login name.
-export async function fetchUserId({ server, loginName, appPassword }, { fetch: fetchImpl, userAgent }) {
+// The user id for the WebDAV path and the full name. With OpenID Connect the id often differs
+// from the login name, and the full name comes from the provider's name claim.
+export async function fetchUser({ server, loginName, appPassword }, { fetch: fetchImpl, userAgent }) {
   const url = new URL('ocs/v2.php/cloud/user?format=json', parseServerUrl(server));
   const res = await httpRequest(fetchImpl, 'GET', url.href, { headers: ocsHeaders(loginName, appPassword, userAgent), maxBytes: JSON_LIMIT });
-  const id = json(res.text)?.ocs?.data?.id;
+  const data = json(res.text)?.ocs?.data;
+  const id = data?.id;
   if (typeof id !== 'string' || !id || id.length > 256 || /[/\\\0]/.test(id)) {
     throw new DavError('Nextcloud did not tell the user id', { code: 'EPROTOCOL' });
   }
-  return id;
+  const name = data.displayname ?? data['display-name'];
+  return { id, displayName: ownerName(typeof name === 'string' ? name : '') };
 }
 
 // Removes the app password on the server, so the login is gone from Devices & sessions.

@@ -18,6 +18,7 @@ function target(recipe, path) {
   switch (p[0]) {
     case 'title':
     case 'category':
+    case 'owner':
     case 'notes':
       return [recipe, p[0]];
     case 'portions':
@@ -111,7 +112,29 @@ function header() {
       rec.type = type;
       if (type === 'baking' && !rec.baking.stages.length) rec.baking.stages.push(emptyStage());
     }), t('editor.title')),
+    ownerSelect(),
     h('span', { class: 'meta', title: state.file || '' }, r.updated ? new Intl.DateTimeFormat(state.settings.uiLanguage).format(new Date(`${r.updated}T12:00`)) : ''));
+}
+
+// Who created the recipe. The choices are your own name and everyone who owns a recipe in
+// the library. The name is shown as text with the native select laid over it, so the control is
+// exactly as wide as the name.
+function ownerSelect() {
+  const t = state.t;
+  const r = state.recipe;
+  const names = new Set([state.settings.author.trim(), r.owner, ...state.library.map((e) => e.recipe.owner)].filter(Boolean));
+  const text = h('span', { class: 'owner-name' }, r.owner || t('editor.noOwner'));
+  return h('label', { class: `owner-field${r.owner ? '' : ' empty'}`, title: [r.owner, t('editor.ownerHint')].filter(Boolean).join('\n') }, icon('user'), text, icon('down'),
+    h('select', {
+      dataset: { path: 'owner' },
+      'aria-label': t('editor.owner'),
+      onchange: (e) => {
+        text.textContent = e.target.value || t('editor.noOwner');
+        e.target.parentElement.classList.toggle('empty', !e.target.value);
+      },
+    },
+    h('option', { value: '', selected: !r.owner }, t('editor.noOwner')),
+    [...names].sort((a, b) => a.localeCompare(b)).map((name) => h('option', { value: name, selected: r.owner === name }, name))));
 }
 
 function metaFields() {

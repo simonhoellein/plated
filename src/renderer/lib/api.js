@@ -26,6 +26,11 @@ export const api = {
   disconnect: unwrap('disconnect'),
   syncNow: unwrap('syncNow'),
   resolveConflict: unwrap('resolveConflict'),
+  switchStorage: unwrap('switchStorage'),
+  localRecipes: unwrap('localRecipes'),
+  copyLocal: unwrap('copyLocal'),
+  settingsDiff: unwrap('settingsDiff'),
+  syncSettings: unwrap('syncSettings'),
   saveRecipeSync(payload) {
     const res = window.bridge.saveRecipeSync(payload);
     if (!res?.ok) throw new Error(res?.error || 'Saving failed');

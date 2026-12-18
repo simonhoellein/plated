@@ -5,7 +5,7 @@ import {
   createDavClient, parseServerUrl, parseMultistatus, parseXml, nameInCollection, DavError, MAX_FILE_BYTES,
 } from '../src/main/storage/webdav.js';
 import {
-  startLogin, pollLogin, fetchUserId, revokeAppPassword, davUrl, webUrl, normalizeFolder,
+  startLogin, pollLogin, fetchUser, revokeAppPassword, davUrl, webUrl, normalizeFolder,
 } from '../src/main/storage/nextcloud.js';
 import { startFakeDav, USER, PASSWORD } from './helpers/fakeDav.js';
 
@@ -145,7 +145,7 @@ test('Login Flow v2 waits for the browser login and returns an app password', as
   const result = await polled;
   assert.equal(result.loginName, 'alice@example.com');
   assert.equal(result.appPassword, PASSWORD);
-  assert.equal(await fetchUserId(result, { fetch, userAgent: 'plated-test' }), USER);
+  assert.deepEqual(await fetchUser(result, { fetch, userAgent: 'plated-test' }), { id: USER, displayName: 'Alice Example' });
   await revokeAppPassword(result, { fetch, userAgent: 'plated-test' });
   assert.equal(dav.state.revoked, 1);
 });

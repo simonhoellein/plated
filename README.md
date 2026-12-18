@@ -30,7 +30,7 @@ It runs on Linux and macOS and works offline.
 - Two-sided printing puts page 2 of a recipe on the back of the same card, also with two cards per sheet. A paper thickness setting tells the printer to expect card stock.
 - Print directly at 100 % scale or export a PDF, for one recipe or many.
 - Every recipe is a `.plated.json` file in a folder you choose, so Syncthing or Nextcloud can sync it. Changes from outside show up in the app.
-- Optionally, the recipes can live in a folder on your Nextcloud or another WebDAV server, for cooking together. plated logs in through the browser (single sign-on with authentik works), keeps a copy so it works offline, and asks before anybody's changes get overwritten.
+- Optionally, the recipes can live in a folder on your Nextcloud or another WebDAV server, for cooking together. plated logs in through the browser (single sign-on with authentik works), keeps a copy so it works offline, and asks before anybody's changes get overwritten. A switch in the settings goes back to the local folder at any time, and each recipe shows who created it.
 - German and English interface.
 
 The [usage guide](docs/usage.md) describes each feature.

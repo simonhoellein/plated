@@ -110,7 +110,7 @@ export function buildStylePanel() {
         checked: s.show[k],
         onchange: (e) => setStyle({ show: { ...state.settings.style.show, [k]: e.target.checked } }),
       }), t(key))),
-      s.show.author && !state.settings.author.trim() ? h('p', { class: 'hint' }, t('style.authorHint')) : null,
+      s.show.author && !state.settings.author.trim() && !state.recipe?.owner ? h('p', { class: 'hint' }, t('style.authorHint')) : null,
       h('label', {}, t('style.cardLanguage'), h('select', {
         onchange: (e) => setStyle({ cardLanguage: e.target.value }),
       }, CARD_LANGUAGES.map((l) => h('option', { value: l, selected: s.cardLanguage === l }, l === 'de' ? 'Deutsch' : 'English'))))),

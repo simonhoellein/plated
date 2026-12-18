@@ -425,6 +425,31 @@ input[type='range']:focus-visible {
   background: var(--ui-accent);
 }
 
+.project-name .sync-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+  font-weight: 400;
+  vertical-align: middle;
+}
+
+.project-name .sync-state .ico {
+  width: 15px;
+  height: 15px;
+}
+
+.project-name .sync-state.synced .ico {
+  color: var(--ui-success);
+}
+
+.project-name .sync-state.waiting .ico,
+.project-name .sync-state.conflict .ico {
+  color: var(--ui-warning);
+}
+
 .top-actions {
   display: flex;
   justify-self: end;
@@ -1498,7 +1523,7 @@ body[data-panel='recipes'] .editor {
 .ed-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 14px;
 }
 
@@ -1507,12 +1532,68 @@ body[data-panel='recipes'] .editor {
 }
 
 .ed-head .segmented button {
-  min-width: 104px;
+  min-width: 0;
   font-weight: 600;
 }
 
+.editor .ed-head label.owner-field {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: var(--control-h-sm);
+  margin: 0 0 0 auto;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  font-size: var(--ui-text-sm);
+  font-weight: 400;
+}
+
+.owner-field:hover {
+  border-color: var(--ui-border);
+}
+
+.owner-field:focus-within {
+  border-color: var(--ui-accent);
+  box-shadow: var(--ui-focus);
+}
+
+.owner-field.empty {
+  color: var(--ui-muted);
+}
+
+.owner-field .ico {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--ui-muted);
+}
+
+.owner-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The native control, invisible, over the whole field. */
+.editor .ed-head .owner-field select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .ed-head .meta {
-  margin-left: auto;
+  margin-left: 4px;
   color: var(--ui-muted);
   font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
@@ -2135,6 +2216,91 @@ input.title-input {
 
 .sync-chip.error {
   color: var(--ui-danger);
+}
+
+.static-field {
+  margin-bottom: var(--ui-space-3);
+}
+
+.static-label {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+  font-weight: 500;
+}
+
+/* A value taken from elsewhere: looks like a field, but cannot be focused or selected. */
+.path-box.static-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0 6px;
+  min-height: var(--control-h);
+  padding: 0 10px;
+  border-color: var(--ui-border-subtle);
+  background: transparent;
+  color: var(--ui-text);
+  font-size: var(--ui-text-md);
+  cursor: default;
+  user-select: none;
+}
+
+.static-value .ico {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--ui-muted);
+}
+
+.dialog-list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.dialog-list li {
+  margin: 2px 0;
+}
+
+.copy-all {
+  margin: 12px 0 6px;
+  font-weight: 600;
+}
+
+.copy-list {
+  max-height: 42vh;
+  overflow-y: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius);
+  background: var(--ui-input);
+}
+
+dialog label.copy-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 0;
+}
+
+.copy-row .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy-row small {
+  flex: none;
+  color: var(--ui-muted);
+}
+
+.copy-row.done {
+  opacity: 0.55;
+}
+
+.storage-switch {
+  margin-bottom: var(--ui-space-3);
 }
 
 .cat-row {

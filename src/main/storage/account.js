@@ -1,18 +1,20 @@
 // The `storage` entry in settings.json: which library plated works on. Only the address and
 // user name are stored there; the password lives in the system keyring (credentials.js).
-//   { type: 'local' }                                         the folder in libraryPath
-//   { type: 'nextcloud', server, user, loginName, folder }    user is the Nextcloud user id
-//   { type: 'webdav', url, user }                             url is the WebDAV folder
+//   { active: 'local' | 'remote', remote: null | account }
+// with account one of
+//   { type: 'nextcloud', server, user, loginName, folder, displayName }   user is the Nextcloud user id
+//   { type: 'webdav', url, user }                                         url is the WebDAV folder
+// A configured server stays when the switch is set to local, so switching back is instant.
 
 import crypto from 'node:crypto';
 
 import { parseServerUrl } from './webdav.js';
 import { davUrl, normalizeFolder } from './nextcloud.js';
+import { ownerName } from '../../shared/model.js';
 
-const LOCAL = Object.freeze({ type: 'local' });
 const plain = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max && !/[\0-\x1f\x7f]/.test(v);
 
-export function normalizeStorage(raw) {
+export function normalizeAccount(raw) {
   try {
     if (raw?.type === 'nextcloud' && plain(raw.user, 256) && plain(raw.loginName, 256)) {
       return {
@@ -21,15 +23,24 @@ export function normalizeStorage(raw) {
         user: raw.user,
         loginName: raw.loginName,
         folder: normalizeFolder(raw.folder),
+        displayName: ownerName(raw.displayName),
       };
     }
     if (raw?.type === 'webdav' && plain(raw.user, 256)) {
       return { type: 'webdav', url: parseServerUrl(raw.url).href, user: raw.user };
     }
   } catch {
-    // An address that is no longer accepted (for example plain http) falls back to local.
+    // An address that is no longer accepted (for example plain http) is dropped.
   }
-  return { ...LOCAL };
+  return null;
+}
+
+export function normalizeStorage(raw) {
+  // The first version stored the account itself.
+  const legacy = raw?.type === 'nextcloud' || raw?.type === 'webdav';
+  const remote = normalizeAccount(legacy ? raw : raw?.remote);
+  const active = remote && (legacy || raw?.active === 'remote') ? 'remote' : 'local';
+  return { active, remote };
 }
 
 export const isRemote = (account) => account?.type === 'nextcloud' || account?.type === 'webdav';

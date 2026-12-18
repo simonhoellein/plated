@@ -93,3 +93,27 @@ export function mergeLibraryConfig(base, mine, theirs) {
     style: mergeValues(b.style, m.style, t.style),
   });
 }
+
+// What `source` has that `target` lacks: categories by id, units by name (any case).
+export function missingFrom(target, source) {
+  const t = normalizeLibraryConfig(target);
+  const s = normalizeLibraryConfig(source);
+  const ids = new Set(t.categories.map((c) => c.id));
+  const units = new Set(t.units.map((u) => u.toLowerCase()));
+  return {
+    categories: s.categories.filter((c) => !ids.has(c.id)),
+    units: s.units.filter((u) => !units.has(u.toLowerCase())),
+  };
+}
+
+// Adds what `source` has and `target` lacks. Nothing is removed or renamed; a category that
+// exists on both sides keeps the target's name and colour.
+export function addMissing(target, source) {
+  const t = normalizeLibraryConfig(target);
+  const missing = missingFrom(t, source);
+  return normalizeLibraryConfig({
+    ...t,
+    categories: [...t.categories, ...missing.categories],
+    units: [...t.units, ...missing.units],
+  });
+}

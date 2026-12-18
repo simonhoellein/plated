@@ -64,7 +64,7 @@ export function renderList() {
       listEl.append(h('div', { class: 'list-group' }, h('span', { class: 'cat-dot', style: { background: color || 'transparent' } }), h('span', {}, cat)));
     }
     const title = recipeTitle(recipe);
-    const sub = [t(`type.${recipe.type}`), recipe.portions.amount && `${recipe.portions.amount} ${recipe.portions.label || t('editor.portions')}`]
+    const sub = [t(`type.${recipe.type}`), recipe.portions.amount && `${recipe.portions.amount} ${recipe.portions.label || t('editor.portions')}`, recipe.owner]
       .filter(Boolean).join(' · ');
     listEl.append(h('button', {
       type: 'button',
@@ -157,7 +157,7 @@ function menuItems(id) {
     { label: t('ctx.exportPdf'), icon: 'pdf', onSelect: () => exportPdf(id) },
     'separator',
     revealKind() === 'web'
-      ? { label: t('storage.openWeb'), icon: 'cloud', disabled: !e?.file, onSelect: () => reveal(id) }
+      ? { label: t('storage.openWeb'), icon: 'external', disabled: !e?.file, onSelect: () => reveal(id) }
       : { label: t('ctx.reveal'), icon: 'folder', disabled: !e?.file || !revealKind(), onSelect: () => reveal(id) },
     'separator',
     { label: t('ctx.delete'), icon: 'trash', danger: true, shortcut: t('ctx.deleteKey'), onSelect: () => confirmDelete(id) },
@@ -283,7 +283,7 @@ function renderFooter() {
     h('button', { type: 'button', class: 'grow', onclick: newRecipe }, icon('plus'), t('library.new')),
     syncChip(),
     iconButton('import', t('library.import'), { onclick: importFiles }),
-    kind === 'web' ? iconButton('cloud', t('storage.openWeb'), { onclick: reveal }) : null,
+    kind === 'web' ? iconButton('external', t('storage.openWeb'), { onclick: reveal }) : null,
     kind === 'folder' ? iconButton('folder', t('library.reveal'), { onclick: reveal }) : null,
   ].filter(Boolean));
 }

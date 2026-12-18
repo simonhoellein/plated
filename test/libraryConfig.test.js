@@ -4,11 +4,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { LIBRARY_CONFIG_FILE, mergeLibraryConfig, normalizeLibraryConfig } from '../src/shared/libraryConfig.js';
+import {
+  LIBRARY_CONFIG_FILE, addMissing, mergeLibraryConfig, missingFrom, normalizeLibraryConfig,
+} from '../src/shared/libraryConfig.js';
 import { normalizeRecipe } from '../src/shared/model.js';
 import { normalizeStyle } from '../src/shared/style.js';
 import { FolderLibrary, MAX_RECIPE_BYTES } from '../src/main/storage/folder.js';
 import { normalizeStorage, accountKey } from '../src/main/storage/account.js';
+import { copyCandidates, copyRecipes } from '../src/main/storage/migrate.js';
 
 const base = () => normalizeLibraryConfig({});
 const ids = (cfg) => cfg.categories.map((c) => c.id);
@@ -77,12 +80,49 @@ test('the folder library reads and writes plated-library.json and skips oversize
 });
 
 test('the storage setting only accepts complete, safe server entries', () => {
-  assert.deepEqual(normalizeStorage(undefined), { type: 'local' });
-  assert.deepEqual(normalizeStorage({ type: 'nextcloud', server: 'http://cloud.example.com', user: 'a', loginName: 'a' }), { type: 'local' });
-  assert.deepEqual(normalizeStorage({ type: 'webdav', url: 'https://dav.example.com/r', user: '' }), { type: 'local' });
-  const nc = normalizeStorage({ type: 'nextcloud', server: 'cloud.example.com', user: 'id1', loginName: 'alice', folder: '/Rezepte/' });
-  assert.deepEqual(nc, { type: 'nextcloud', server: 'https://cloud.example.com/', user: 'id1', loginName: 'alice', folder: 'Rezepte' });
-  assert.notEqual(accountKey(nc), accountKey({ ...nc, folder: 'Andere' }));
+  const local = { active: 'local', remote: null };
+  assert.deepEqual(normalizeStorage(undefined), local);
+  assert.deepEqual(normalizeStorage({ active: 'remote', remote: { type: 'nextcloud', server: 'http://cloud.example.com', user: 'a', loginName: 'a' } }), local);
+  assert.deepEqual(normalizeStorage({ active: 'remote', remote: { type: 'webdav', url: 'https://dav.example.com/r', user: '' } }), local);
+  const nc = { type: 'nextcloud', server: 'cloud.example.com', user: 'id1', loginName: 'alice', folder: '/Rezepte/', displayName: 'Alice\nExample' };
+  const clean = { type: 'nextcloud', server: 'https://cloud.example.com/', user: 'id1', loginName: 'alice', folder: 'Rezepte', displayName: 'Alice Example' };
+  assert.deepEqual(normalizeStorage({ active: 'remote', remote: nc }), { active: 'remote', remote: clean });
+  // The switch on local keeps the server.
+  assert.deepEqual(normalizeStorage({ active: 'local', remote: nc }), { active: 'local', remote: clean });
+  // The first version stored the account itself.
+  assert.deepEqual(normalizeStorage(nc), { active: 'remote', remote: clean });
+  assert.notEqual(accountKey(clean), accountKey({ ...clean, folder: 'Andere' }));
+});
+
+test('copying local recipes to the server keeps the local files and skips ones already there', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'plated-copy-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const local = await new FolderLibrary(path.join(tmp, 'local')).open();
+  const server = await new FolderLibrary(path.join(tmp, 'server')).open();
+  local.writeConfig({ categories: [{ id: 'grill', name: 'Grillen', color: '#123456' }, { id: 'soups', name: 'Suppen', color: '#aa5f2f' }] });
+  server.writeConfig({ categories: [{ id: 'soups', name: 'Suppen', color: '#aa5f2f' }] });
+  const mine = local.saveSync({ recipe: normalizeRecipe({ id: 'a', title: 'Steak', category: 'grill' }), file: null }).file;
+  const bobs = local.saveSync({ recipe: normalizeRecipe({ id: 'b', title: 'Brot', owner: 'Bob' }), file: null }).file;
+  const there = local.saveSync({ recipe: normalizeRecipe({ id: 'c', title: 'Suppe' }), file: null }).file;
+  local.saveSync({ recipe: normalizeRecipe({ id: 'd', title: 'Nicht gewählt' }), file: null });
+  server.saveSync({ recipe: normalizeRecipe({ id: 'c', title: 'Suppe' }), file: null });
+
+  const candidates = await copyCandidates(local, server);
+  assert.deepEqual(candidates.map((c) => [c.title, c.onServer]), [['Brot', false], ['Nicht gewählt', false], ['Steak', false], ['Suppe', true]]);
+
+  const result = await copyRecipes(local, server, [mine, bobs, there, '../evil.plated.json'], { owner: 'Alice' });
+  assert.equal(result.copied.length, 2);
+  assert.equal(result.skipped, 1);
+  const onServer = Object.fromEntries((await server.list()).recipes.map((r) => [r.recipe.title, r.recipe.owner]));
+  assert.deepEqual(onServer, { Steak: 'Alice', Brot: 'Bob', Suppe: '' });
+  assert.equal((await local.list()).recipes.length, 4);
+  assert.deepEqual(server.readConfig().categories.map((c) => c.id), ['soups', 'grill']);
+});
+
+test('the recipe owner is one clean line', () => {
+  assert.equal(normalizeRecipe({ owner: '  Anna\n\tMuster ' }).owner, 'Anna Muster');
+  assert.equal(normalizeRecipe({ owner: 'x'.repeat(500) }).owner.length, 120);
+  assert.equal(normalizeRecipe({}).owner, '');
 });
 
 test('recipes and styles from other people are kept within sane limits', () => {
@@ -92,4 +132,20 @@ test('recipes and styles from other people are kept within sane limits', () => {
   assert.equal(r.category.length, 80);
   assert.equal(normalizeStyle({ font: 'Inter"; } body { display: none' }).font, 'Inter body display none');
   assert.equal(normalizeStyle({ font: '<>' }).font, 'Absans');
+});
+
+test('matching up categories and units adds what is missing and never removes or renames', () => {
+  const local = normalizeLibraryConfig({
+    categories: [{ id: 'soups', name: 'Suppen lokal', color: '#111111' }, { id: 'grill', name: 'Grillen', color: '#222222' }],
+    units: ['g', 'Becher'],
+  });
+  const server = normalizeLibraryConfig({
+    categories: [{ id: 'soups', name: 'Suppen', color: '#333333' }, { id: 'drinks', name: 'Getränke', color: '#444444' }],
+    units: ['G', 'Tasse'],
+  });
+  assert.deepEqual(missingFrom(server, local), { categories: [local.categories[1]], units: ['Becher'] });
+  const merged = addMissing(server, local);
+  assert.deepEqual(merged.categories.map((c) => [c.id, c.name]), [['soups', 'Suppen'], ['drinks', 'Getränke'], ['grill', 'Grillen']]);
+  assert.deepEqual(merged.units, ['G', 'Tasse', 'Becher']);
+  assert.deepEqual(missingFrom(merged, local), { categories: [], units: [] });
 });

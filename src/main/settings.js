@@ -87,11 +87,27 @@ export async function loadSettings() {
   return withLibrary(await loadPersonal());
 }
 
-async function persist() {
+// Writes go one after the other: several changes can arrive at once (connecting a server
+// stores the account, the name from Nextcloud and the library settings), and parallel writes
+// would race on the temporary file.
+let writing = Promise.resolve();
+
+async function write() {
   await fs.mkdir(path.dirname(settingsFile()), { recursive: true });
   const tmp = `${settingsFile()}.${process.pid}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(cache, null, 2));
   await fs.rename(tmp, settingsFile());
+}
+
+function persist() {
+  writing = writing.then(write, write);
+  return writing;
+}
+
+// While a Nextcloud library is open, the author is the full name of the Nextcloud account.
+export function authorFromServer(settings) {
+  const { active, remote } = settings.storage;
+  return active === 'remote' && remote?.type === 'nextcloud' && Boolean(remote.displayName);
 }
 
 // The library settings to start a library with that has none.
@@ -117,6 +133,7 @@ export async function updateSettings(patch = {}, { internal = false } = {}) {
   for (const key of Object.keys(current)) {
     if (!(key in patch)) continue;
     if (!internal && (key === 'storage' || key === 'libraryPath')) continue;
+    if (!internal && key === 'author' && authorFromServer(current)) continue;
     next[key] = patch[key];
   }
   cache = clean(next);

@@ -4,6 +4,7 @@ import {
   saveOnClose, flushSettings, applyLibrarySettings, forgetLibrary,
 } from './lib/store.js';
 import { translator } from '../shared/i18n.js';
+import { icon } from './lib/dom.js';
 import { recipeTitle } from '../shared/model.js';
 import { buildLibrary, renderList, focusSearch } from './ui/library.js';
 import { initEditor, rebuild, focusTitle, updateUnitList } from './ui/editor.js';
@@ -52,6 +53,22 @@ export function showPanel(panel) {
   emit('panel', panel);
 }
 
+// With a server library: whether the open recipe is on the server yet.
+function syncBadge() {
+  const sync = state.storage?.active === 'remote' ? state.storage.sync : null;
+  if (!sync || !state.recipe || !state.file) return null;
+  const t = state.t;
+  let kind = 'synced';
+  if (sync.conflicts.some((c) => c.recipeId === state.recipe.id)) kind = 'conflict';
+  else if (state.saveState !== 'saved' || sync.pendingFiles.includes(state.file)) kind = sync.state === 'syncing' ? 'syncing' : 'waiting';
+  const ico = { synced: 'cloud-check', waiting: 'cloud-wait', syncing: 'sync', conflict: 'alert' }[kind];
+  const badge = document.createElement('span');
+  badge.className = `sync-state ${kind}`;
+  badge.title = state.storage.label;
+  badge.append(icon(ico), document.createTextNode(t(`top.${kind}`)));
+  return badge;
+}
+
 function updateTopbar() {
   const t = state.t;
   const name = $('recipeName');
@@ -66,6 +83,8 @@ function updateTopbar() {
     badge.className = `state${s === 'saved' ? '' : ' dirty'}${s === 'error' ? ' error' : ''}`;
     badge.textContent = t(label);
     name.append(badge);
+    const synced = syncBadge();
+    if (synced) name.append(synced);
   }
   document.title = state.recipe ? `${recipeTitle(state.recipe, t('state.untitled'))} – plated` : 'plated';
   $('btnUndo').disabled = !canUndo();
@@ -152,6 +171,7 @@ async function start() {
 }
 
 on('save-state', updateTopbar);
+on('storage', updateTopbar);
 on('selection', updateTopbar);
 on('recipe:changed', ({ key }) => {
   if (key === 'title') updateTopbar();

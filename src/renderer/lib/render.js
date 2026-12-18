@@ -73,7 +73,9 @@ function metaParts(recipe, ctx, words) {
     const fallback = amount === '1' ? words.portion : words.portions;
     if (amount || label) parts.push(['', [amount, label || (amount ? fallback : '')].filter(Boolean).join(' ')]);
   }
-  if (style.show.author && ctx.author?.trim()) parts.push(['', ctx.author.trim()]);
+  // The person who created the recipe; recipes from before owners existed show your name.
+  const author = recipe.owner || ctx.author?.trim();
+  if (style.show.author && author) parts.push(['', author]);
   if (style.show.date) {
     const date = formatCardDate(recipe.created, style.cardLanguage);
     if (date) parts.push(['', date]);

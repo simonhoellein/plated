@@ -61,7 +61,7 @@ export async function startFakeDav({ root = '/remote.php/dav/files/alice/', fold
         return;
       }
       if (p === '/ocs/v2.php/cloud/user') {
-        json(res, { ocs: { data: { id: USER } } });
+        json(res, { ocs: { data: { id: USER, displayname: 'Alice\u0007 Example' } } });
         return;
       }
       if (p === '/ocs/v2.php/core/apppassword' && req.method === 'DELETE') {
