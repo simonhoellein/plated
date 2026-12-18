@@ -71,7 +71,7 @@ Baking recipes have a Baking section. Each stage has:
 Switching to a bullet list asks for confirmation and removes all amounts and units. Ingredient names and groups stay unchanged. Undo restores the previous layout and values.
 
 - Enter adds a row below and Backspace in an empty row removes it. The arrow keys move between rows.
-- The unit field suggests the units from Settings and every unit used in your recipes. Anything else can be typed in, such as "Stangen" or "Zweige". An empty unit is fine ("2 Karotten").
+- The unit field suggests the units from Settings and every unit used in your recipes. Type to filter them, or use the arrow to open the list. Use the arrow keys and Enter to choose a suggestion. Anything else can be typed in, such as "Stangen" or "Zweige". An empty unit is fine ("2 Karotten").
 - Drag a row by its handle on the left to move it, also into another group.
 - **Group** adds a group with its own subheading, such as "Teig" and "Füllung".
 - **Paste as text** takes a whole list. Each line like "250 g Butter" or "1 Prise Salz" becomes a row with amount, unit and name, and a line ending in a colon ("Teig:") starts a group. Pasting several lines straight into a row does the same.
