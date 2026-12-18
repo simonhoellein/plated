@@ -16,6 +16,7 @@ export const api = {
   importExamples: unwrap('importExamples'),
   chooseLibrary: unwrap('chooseLibrary'),
   revealLibrary: unwrap('revealLibrary'),
+  revealRecipe: unwrap('revealRecipe'),
   exportPdf: unwrap('exportPdf'),
   printers: unwrap('printers'),
   print: unwrap('print'),

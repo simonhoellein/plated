@@ -2248,3 +2248,128 @@ button.title-fit.on:hover {
   background: var(--ui-accent-soft);
   color: var(--ui-accent);
 }
+
+/* Context menu */
+
+.ctx-menu {
+  position: fixed;
+  z-index: 90;
+  min-width: 224px;
+  max-width: 320px;
+  padding: 5px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-overlay);
+  box-shadow: var(--ui-shadow-md);
+  outline: none;
+  backdrop-filter: blur(14px);
+  animation: ctx-in 110ms var(--ui-ease);
+  user-select: none;
+}
+
+@keyframes ctx-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--ui-radius-sm);
+  outline: none;
+  cursor: default;
+}
+
+.ctx-item .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--ui-muted);
+}
+
+.ctx-item:focus,
+.ctx-item[aria-expanded='true'] {
+  background: var(--ui-hover);
+}
+
+.ctx-item:focus .ico {
+  color: var(--ui-text);
+}
+
+.ctx-item.danger,
+.ctx-item.danger .ico {
+  color: var(--ui-danger);
+}
+
+.ctx-item.danger:focus {
+  background: var(--ui-danger-soft);
+}
+
+.ctx-item[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.ctx-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctx-lead {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.ctx-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.ctx-item .ctx-check {
+  width: 15px;
+  height: 15px;
+  color: var(--ui-accent) !important;
+  stroke-width: 2.2;
+}
+
+.ctx-shortcut {
+  color: var(--ui-muted);
+  font-size: var(--ui-text-xs);
+}
+
+.ctx-arrow {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.ctx-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--ui-border-subtle);
+}
+
+.recipe-item.ctx-target {
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+.recipe-item.renaming {
+  align-items: center;
+  padding-right: 4px;
+}
+
+.recipe-item .rename-input {
+  min-height: 28px !important;
+  padding: 0 8px !important;
+  font-weight: 500;
+}

@@ -42,6 +42,10 @@ function markOwn(name) {
   ownWrites.set(name, Date.now());
 }
 
+export function recipePath(name) {
+  return resolve(name);
+}
+
 export async function listRecipes() {
   if (!dir) return { recipes: [], errors: [] };
   const recipes = [];

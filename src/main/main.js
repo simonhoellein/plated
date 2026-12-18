@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { loadSettings, updateSettings } from './settings.js';
 import {
-  openLibrary, libraryDir, listRecipes, saveRecipe, saveRecipeSync, deleteRecipe, importFiles, watchLibrary, stopWatching,
+  openLibrary, libraryDir, listRecipes, saveRecipe, saveRecipeSync, deleteRecipe, importFiles, watchLibrary, stopWatching, recipePath,
 } from './library.js';
 import { runPrintJob } from './printing.js';
 import { ensureDesktopIntegration } from './desktop.js';
@@ -87,6 +87,11 @@ handle('library:choose', async () => {
   if (res.canceled || !res.filePaths.length) return null;
   await useLibrary(res.filePaths[0]);
   return updateSettings({ libraryPath: libraryDir() });
+});
+// recipePath() only accepts a recipe file name inside the recipe folder.
+handle('library:revealFile', (name) => {
+  shell.showItemInFolder(recipePath(name));
+  return true;
 });
 handle('library:reveal', async () => {
   const error = await shell.openPath(libraryDir());

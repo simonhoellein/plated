@@ -1,6 +1,6 @@
 import { api } from './lib/api.js';
 import {
-  state, on, emit, loadLibrary, select, newRecipe, duplicateRecipe, deleteCurrent, undo, redo, canUndo, canRedo,
+  state, on, emit, loadLibrary, select, newRecipe, undo, redo, canUndo, canRedo,
   saveNow, saveOnClose, flushSettings,
 } from './lib/store.js';
 import { translator } from '../shared/i18n.js';
@@ -11,7 +11,8 @@ import { initPreview, refreshPreview } from './ui/preview.js';
 import { buildStylePanel } from './ui/stylePanel.js';
 import { buildPrintPanel, exportCurrent } from './ui/printPanel.js';
 import { buildSettingsPanel } from './ui/settingsPanel.js';
-import { toast, confirmDialog } from './ui/dialogs.js';
+import { toast } from './ui/dialogs.js';
+import { confirmDelete, duplicate } from './ui/actions.js';
 
 const $ = (id) => document.getElementById(id);
 const PANELS = ['recipes', 'style', 'print', 'settings'];
@@ -72,19 +73,6 @@ function updateTopbar() {
   $('btnDelete').disabled = !state.recipe;
 }
 
-async function deleteRecipe() {
-  if (!state.recipe) return;
-  const t = state.t;
-  const title = recipeTitle(state.recipe, t('state.untitled'));
-  if (!(await confirmDialog({ title: t('top.delete'), text: t('confirm.delete', { title }), ok: t('dialog.delete'), danger: true }))) return;
-  try {
-    await deleteCurrent();
-    toast(t('toast.deleted', { title }), 'success');
-  } catch (err) {
-    toast(t('toast.error', { error: err.message }), 'error');
-  }
-}
-
 function startNew() {
   if (state.panel !== 'recipes') showPanel('recipes');
   newRecipe();
@@ -93,7 +81,7 @@ function startNew() {
 function onMenu(action) {
   if (action.startsWith('panel:')) showPanel(action.slice(6));
   else if (action === 'new') startNew();
-  else if (action === 'duplicate') duplicateRecipe().catch((err) => toast(err.message, 'error'));
+  else if (action === 'duplicate') duplicate();
   else if (action === 'import') api.importRecipes().then((l) => l.length && toast(state.t('toast.imported', { n: l.length }), 'success')).catch((err) => toast(err.message, 'error'));
   else if (action === 'export') exportCurrent();
   else if (action === 'print') showPanel('print');
@@ -119,8 +107,8 @@ function bindTopbar() {
   $('btnUndo').addEventListener('click', undo);
   $('btnRedo').addEventListener('click', redo);
   $('btnNew').addEventListener('click', startNew);
-  $('btnDuplicate').addEventListener('click', () => duplicateRecipe().catch((err) => toast(err.message, 'error')));
-  $('btnDelete').addEventListener('click', deleteRecipe);
+  $('btnDuplicate').addEventListener('click', () => duplicate());
+  $('btnDelete').addEventListener('click', () => confirmDelete());
   $('btnPrint').addEventListener('click', () => showPanel('print'));
   $('rail').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-panel]');

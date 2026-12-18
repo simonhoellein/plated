@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('bridge', {
   importExamples: invoke('library:examples'),
   chooseLibrary: invoke('library:choose'),
   revealLibrary: invoke('library:reveal'),
+  revealRecipe: invoke('library:revealFile'),
   exportPdf: invoke('pdf:export'),
   printers: invoke('print:printers'),
   print: invoke('print:run'),

@@ -18,6 +18,25 @@ The list on the left groups recipes by category, in the order the categories hav
 
 The button next to the title hides the list to give the editor more room. The same button in the editor brings it back.
 
+### Context menu
+
+Right-click a recipe in the list, or press the menu key or Shift+F10 on it, for these actions. They work on that recipe whether it is open or not:
+
+| Action | What it does |
+| --- | --- |
+| Open | opens the recipe in the editor (only shown for recipes that are not open) |
+| Rename | turns the row into a text field; Enter or clicking elsewhere keeps the new title, Escape cancels. The file is renamed too. |
+| Category | moves the recipe to another category, or to none |
+| Type | switches between cooking and baking |
+| Duplicate | saves a copy with "(2)" after the title and opens it |
+| Print … | opens the Print panel with only this recipe selected |
+| Add to print / Remove from print | adds the recipe to the Print panel's selection or takes it out, to collect several recipes for one print |
+| Export as PDF … | saves this recipe as a PDF with the current print settings |
+| Show in file manager | opens the recipe folder with the file selected |
+| Delete … | moves the file to the trash after asking |
+
+Changes to the open recipe go through undo like edits in the editor. In the list, F2 renames the focused recipe, Delete deletes it, and the arrow keys move between recipes.
+
 ## Writing a recipe
 
 ### Title, category and portions
@@ -97,6 +116,9 @@ The Style panel sets how every card looks. The recipes contain no styling, so a 
 | Keys | Action |
 | --- | --- |
 | Ctrl+N | New recipe |
+| F2 | Rename the recipe focused in the list |
+| Delete | Delete the recipe focused in the list |
+| Menu key or Shift+F10 | Context menu of the recipe focused in the list |
 | Ctrl+D | Duplicate the recipe |
 | Ctrl+F | Search the recipes |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
