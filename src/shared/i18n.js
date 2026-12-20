@@ -184,6 +184,16 @@ export const STRINGS = {
     'print.summaryDuplex': '{pages} Seiten auf {papers} Blatt, beidseitig',
     'print.scaleHint': 'Gedruckt wird in Originalgröße (100 %).',
 
+    'onboarding.title': 'Willkommen bei plated',
+    'onboarding.step': 'Schritt {n} von {total}',
+    'onboarding.languageText': 'In welcher Sprache soll plated mit dir reden? Die Sprache auf den Karten stellst du im Stil ein.',
+    'onboarding.storageTitle': 'Wo sollen deine Rezepte liegen?',
+    'onboarding.storageText': 'In einem Ordner auf diesem Rechner oder auf deiner Nextcloud bzw. einem WebDAV-Server, um sie mit anderen zu teilen.',
+    'onboarding.later': 'Du kannst beides später unter Einstellungen ändern.',
+    'onboarding.next': 'Weiter',
+    'onboarding.back': 'Zurück',
+    'onboarding.done': 'Los geht’s',
+
     'settings.title': 'Einstellungen',
     'settings.general': 'Allgemein',
     'settings.catsUnits': 'Kategorien & Einheiten',
@@ -588,6 +598,16 @@ export const STRINGS = {
     'print.weightHint': 'Sent to the printer as the media type, so it feeds thick paper correctly. With the system dialog, set it there.',
     'print.summaryDuplex': '{pages} pages on {papers} sheets, two-sided',
     'print.scaleHint': 'Prints at actual size (100 %).',
+
+    'onboarding.title': 'Welcome to plated',
+    'onboarding.step': 'Step {n} of {total}',
+    'onboarding.languageText': 'Which language should plated use? You set the language on the cards in the style.',
+    'onboarding.storageTitle': 'Where should your recipes live?',
+    'onboarding.storageText': 'In a folder on this computer, or on your Nextcloud or another WebDAV server to share them with others.',
+    'onboarding.later': 'You can change both later in Settings.',
+    'onboarding.next': 'Next',
+    'onboarding.back': 'Back',
+    'onboarding.done': 'Get started',
 
     'settings.title': 'Settings',
     'settings.general': 'General',

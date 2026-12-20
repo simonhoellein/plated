@@ -38,6 +38,8 @@ function clean(raw) {
   const print = { ...PRINT_DEFAULTS, ...(s.print && typeof s.print === 'object' ? s.print : {}) };
   const ui = { ...UI_DEFAULTS, ...(s.ui && typeof s.ui === 'object' ? s.ui : {}) };
   return {
+    // A settings.json from before the welcome screen existed counts as set up already.
+    onboarded: raw && typeof raw === 'object' ? s.onboarded !== false : false,
     uiLanguage: UI_LANGUAGES.includes(s.uiLanguage) ? s.uiLanguage : defaultUiLanguage(app.getLocale()),
     libraryPath: typeof s.libraryPath === 'string' && path.isAbsolute(s.libraryPath) ? s.libraryPath : defaultLibraryPath(),
     storage: normalizeStorage(s.storage),

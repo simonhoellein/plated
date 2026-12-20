@@ -16,6 +16,7 @@ import { toast } from './ui/dialogs.js';
 import { confirmDelete, duplicate } from './ui/actions.js';
 import { enhanceAllSelects } from './ui/select.js';
 import { initUpdates, showUpdateHelp, checkFromMenu } from './ui/updates.js';
+import { showOnboarding } from './ui/onboarding.js';
 import './ui/sync.js';
 
 const $ = (id) => document.getElementById(id);
@@ -180,12 +181,13 @@ async function start() {
   rebuild();
   updateTopbar();
   refreshPreview(true);
-  initUpdates();
-
   window.addEventListener('beforeunload', () => {
     saveOnClose();
     flushSettings();
   });
+
+  await showOnboarding();
+  initUpdates();
 }
 
 on('save-state', updateTopbar);

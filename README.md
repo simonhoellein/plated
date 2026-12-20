@@ -57,7 +57,7 @@ npm start
 
 ## Quick start
 
-1. Start plated. On the first start the recipe list is empty. **Load the example recipes** adds four recipes from the old Word template to try things out.
+1. Start plated. On the first start a welcome screen asks for the app language and where the recipes are kept: a folder on this computer or a Nextcloud or WebDAV server. The recipe list is empty at first. **Load the example recipes** adds four recipes from the old Word template to try things out.
 2. Click **New recipe**, type a title and pick Cooking or Baking.
 3. Fill in the ingredients and steps. The card on the right updates as you type, and plated saves on its own.
 4. Open **Style** once and check paper, margins and colours. The defaults match the Word template.
