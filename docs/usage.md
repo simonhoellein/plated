@@ -1,5 +1,9 @@
 # Usage guide
 
+## The first start
+
+On the first start, plated shows a welcome screen with two steps. The first sets the app language. The second sets where the recipes are kept: the local folder, or a folder on your Nextcloud or another WebDAV server. The second step has the same controls as **Settings → Storage**. Escape closes the screen and keeps the defaults. You can change both later in **Settings**.
+
 ## The recipe folder
 
 plated keeps every recipe as one file in a folder, `~/Documents/plated` unless you pick another one in **Settings → Storage**. The file is named after the title, for example `Rezept.plated.json`, and gets renamed when the title changes. If two recipes share a title, the second file becomes `Rezept 2.plated.json`.

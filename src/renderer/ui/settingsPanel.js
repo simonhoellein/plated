@@ -537,7 +537,8 @@ function storageChanged() {
   else renderStorage();
 }
 
-function storageSection() {
+// Also shown in the welcome screen on the first start.
+export function storageSection() {
   storageEl = h('div', { class: 'storage-section' });
   paintStorage();
   return storageEl;

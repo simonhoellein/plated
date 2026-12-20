@@ -928,6 +928,23 @@ dialog label.check {
   font-weight: 500;
 }
 
+/* Welcome screen on the first start */
+
+.onboarding-step {
+  margin: 0 0 var(--ui-space-1);
+  color: var(--ui-muted);
+  font-size: var(--ui-text-sm);
+  font-weight: 500;
+}
+
+.onboarding-languages {
+  margin: var(--ui-space-3) 0 var(--ui-space-4);
+}
+
+.onboarding-languages button {
+  min-height: 36px;
+}
+
 /* Segmented controls */
 
 .segmented {
