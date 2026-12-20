@@ -16,8 +16,10 @@ import { paginate } from '../../shared/layout.js';
 
 const MIN_TITLE_PT = 12;
 const RUNNING_GAP_MM = 4;
-// Distance from the tag's top to the top of the text area; the tag is about 4.5 mm high.
-const TAG_OFFSET_MM = 5.8;
+// Gap between the tag's bottom and the top of the text area. The tag sits as low as it can,
+// away from the edge printers cannot reach.
+const TAG_GAP_MM = 0.5;
+const PT_TO_MM = 25.4 / 72;
 // Must match the 4.2 mm the amount column gives up in card.css (.c-ing).
 const AMOUNT_GAP_MM = 4.2;
 
@@ -223,7 +225,9 @@ function categoryTag(recipe, ctx, box) {
   tag.style.setProperty('--tag-bg', color);
   tag.style.setProperty('--tag-fg', textOn(color));
   tag.style.right = mm(ctx.style.margins.right);
-  tag.style.top = mm(Math.max(box.top - TAG_OFFSET_MM, 2.5));
+  // Font size, line height and padding of .c-tag in card.css.
+  const height = ((ctx.style.sizes.meta - 1) * 1.3 + 2.6) * PT_TO_MM;
+  tag.style.top = mm(Math.max(box.top - TAG_GAP_MM - height, 2.5));
   return tag;
 }
 

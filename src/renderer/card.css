@@ -74,7 +74,8 @@
   opacity: 0.55;
 }
 
-/* Category tag in the upper right corner of the first page */
+/* Category tag in the upper right corner of the first page. categoryTag() in lib/render.js
+   computes its height from the font size, line height and padding here. */
 .c-tag {
   position: absolute;
   padding: 1.4pt 5.5pt 1.2pt;
