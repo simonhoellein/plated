@@ -10,7 +10,7 @@ export function toast(text, kind = '') {
 
 // Shows the shared <dialog> with the given content. `build` gets a close(value) function
 // and returns the body nodes. Escape and the backdrop resolve to null.
-function open(build) {
+export function openDialog(build) {
   const dialog = document.getElementById('dialog');
   return new Promise((resolve) => {
     let done = false;
@@ -46,7 +46,7 @@ function buttons(close, okLabel, { danger = false, value = true } = {}) {
 }
 
 export function confirmDialog({ title, text, ok, danger = false }) {
-  return open((close) => [
+  return openDialog((close) => [
     h('h2', {}, title),
     text ? h('p', {}, text) : null,
     buttons(close, ok || state.t('dialog.ok'), { danger }),
@@ -56,7 +56,7 @@ export function confirmDialog({ title, text, ok, danger = false }) {
 // options: [{ value, label, swatch? }]; resolves to the chosen value or null.
 export function chooseDialog({ title, text, options, ok, initial }) {
   let select;
-  return open((close) => [
+  return openDialog((close) => [
     h('h2', {}, title),
     text ? h('p', {}, text) : null,
     select = h('select', {}, options.map((o) => h('option', { value: o.value, selected: o.value === initial, dataset: o.swatch === undefined ? null : { swatch: o.swatch } }, o.label))),
@@ -69,7 +69,7 @@ export function pasteDialog() {
   const t = state.t;
   let area;
   let replace;
-  return open((close) => [
+  return openDialog((close) => [
     h('h2', {}, t('paste.title')),
     h('p', {}, t('paste.text')),
     area = h('textarea', { class: 'paste', rows: 10, autofocus: true, placeholder: '250 g Butter\n1 Prise Salz\nTeig:\n…' }),
@@ -82,7 +82,7 @@ export function pasteDialog() {
 // window, so nothing is edited while the library may switch. Escape and Cancel call onCancel.
 export function waitDialog({ title, text, onCancel }) {
   let close = () => {};
-  open((done) => {
+  openDialog((done) => {
     close = () => done(null);
     return [
       h('h2', {}, title),
@@ -103,7 +103,7 @@ export function waitDialog({ title, text, onCancel }) {
 export function conflictDialog(conflict) {
   const t = state.t;
   const title = conflict.title || t('state.untitled');
-  return open((close) => [
+  return openDialog((close) => [
     h('h2', {}, t('conflict.title', { title })),
     h('p', {}, t(`conflict.${conflict.kind}`)),
     h('div', { class: 'btn-col conflict-actions' }, conflict.actions.map((action, i) => h('button', {
@@ -120,7 +120,7 @@ export function conflictDialog(conflict) {
 // shared: 'server' when the folder had its own library settings, 'yours' when yours went up.
 export function connectedDialog({ label, shared, displayName }) {
   const t = state.t;
-  return open((close) => [
+  return openDialog((close) => [
     h('h2', {}, t('connected.title')),
     h('p', {}, t('connected.text', { label })),
     h('p', {}, t('connected.shared')),
@@ -150,7 +150,7 @@ export function copyDialog(candidates) {
     ok.disabled = !chosen.size;
     ok.textContent = t('copy.ok', { n: chosen.size });
   };
-  return open((close) => {
+  return openDialog((close) => {
     all = h('input', {
       type: 'checkbox',
       disabled: !open_.length,
@@ -202,7 +202,7 @@ export function removeServerDialog({ pending }) {
   const update = () => {
     warn.hidden = !pending || box.checked;
   };
-  return open((close) => {
+  return openDialog((close) => {
     box = h('input', { type: 'checkbox', checked: true, onchange: () => update() });
     warn = h('p', { class: 'hint warn' }, t('storage.disconnectPending', { n: pending }));
     const nodes = [
@@ -231,7 +231,7 @@ export function settingsSyncDialog(diff) {
   const has = (part) => part.categories.length + part.units.length > 0;
   const toServer = has(diff.toServer);
   const toLocal = has(diff.toLocal);
-  return open((close) => [
+  return openDialog((close) => [
     h('h2', {}, t('libsync.title')),
     h('p', {}, t('libsync.text')),
     toServer ? [h('h3', {}, t('libsync.onlyLocal')), list(diff.toServer)] : null,

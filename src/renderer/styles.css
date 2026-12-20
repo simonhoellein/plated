@@ -2870,3 +2870,77 @@ button.title-fit.on:hover {
   padding: 0 8px !important;
   font-weight: 500;
 }
+
+/* Updates */
+
+.top-actions .update-pill {
+  min-height: var(--control-h-sm);
+  margin-right: 8px;
+  padding: 0 10px;
+  border-color: transparent;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+}
+
+.top-actions .update-pill:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--ui-accent-soft-hover);
+}
+
+.top-actions .update-pill .ico {
+  width: 15px;
+  height: 15px;
+}
+
+.toast.update-notice {
+  border-left-color: var(--ui-accent);
+}
+
+.update-status.newer,
+.update-line.newer {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+.update-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.update-steps li {
+  margin: 0 0 10px;
+}
+
+.update-steps .hint {
+  margin: 8px 0 0;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-input);
+}
+
+.command code,
+.update-steps code.path {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.update-steps code.path {
+  display: block;
+  margin-top: 6px;
+  color: var(--ui-muted);
+}
