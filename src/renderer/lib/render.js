@@ -6,7 +6,7 @@
 // 3. paginate() (src/shared/layout.js) decides the page breaks.
 // 4. The blocks move into page elements of the real paper size.
 
-import { filledIngredientGroups, filledSteps, filledStages, categoryName, categoryColor, recipeTitle } from '../../shared/model.js';
+import { filledIngredientGroups, filledSteps, filledStages, stepNumbers, categoryName, categoryColor, recipeTitle } from '../../shared/model.js';
 import { textOn } from '../../shared/colors.js';
 import { formatAmount } from '../../shared/units.js';
 import { heatModeSvg, STAGE_ICONS, formatDuration, formatTemp } from '../../shared/baking.js';
@@ -154,9 +154,10 @@ export function buildBlocks(recipe, ctx) {
   const steps = filledSteps(recipe);
   if (steps.length) {
     heading(words.steps, recipe.breaks.beforeSteps);
-    // Subheadings do not count; the numbers run on across them. A page break on the first
-    // step under a subheading moves up to the subheading, so it never ends a page alone.
-    let number = 0;
+    // Subheadings do not count; the numbers run on across them unless a subheading restarts
+    // them. A page break on the first step under a subheading moves up to the subheading,
+    // so it never ends a page alone.
+    const numbers = stepNumbers(steps);
     steps.forEach((step, i) => {
       const prev = steps[i - 1];
       const next = steps[i + 1];
@@ -165,9 +166,8 @@ export function buildBlocks(recipe, ctx) {
         blocks.push(block(el('div', 'c-group', step.text.trim()), { keepWithNext: true, breakBefore }));
         return;
       }
-      number += 1;
       const row = el('div', `c-step${i === 0 ? ' lead' : ''}`);
-      row.append(el('span', 'mark', `${number}.`), el('span', 'txt', step.text.trim()));
+      row.append(el('span', 'mark', `${numbers[i]}.`), el('span', 'txt', step.text.trim()));
       blocks.push(block(row, { breakBefore: i > 0 && step.breakBefore && !prev.heading }));
     });
   }

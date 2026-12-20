@@ -3,7 +3,7 @@
 
 import { h, icon, iconButton, rawSvg, autoGrow } from '../lib/dom.js';
 import { state, on, change, mutate, updateSettings, emit } from '../lib/store.js';
-import { emptyIngredient, emptyGroup, emptyStep, emptyStage, SECTION_BREAKS } from '../../shared/model.js';
+import { emptyIngredient, emptyGroup, emptyStep, emptyStage, stepNumbers, SECTION_BREAKS } from '../../shared/model.js';
 import { HEAT_MODES, RACKS } from '../../shared/baking.js';
 import { cardStrings } from '../../shared/i18n.js';
 import { parseIngredientText, customUnits } from '../../shared/units.js';
@@ -307,6 +307,16 @@ function stepHeadingRow(step, s) {
   return h('div', { class: `row step-row step-head${step.breakBefore && s > 0 ? ' has-break' : ''}`, dataset: { row: `step:${s}` } },
     h('span', { class: 'grip', draggable: 'true', title: t('editor.drag'), dataset: { drag: `step:${s}` } }, icon('grip')),
     input(`step.${s}.text`, { placeholder: t('editor.stepHeading'), 'aria-label': t('editor.stepHeading'), maxlength: 80 }),
+    h('button', {
+      type: 'button',
+      class: `break-toggle restart-toggle${step.restartNumbering ? ' on' : ''}`,
+      title: t('editor.restartNumbering'),
+      'aria-label': t('editor.restartNumbering'),
+      'aria-pressed': String(step.restartNumbering),
+      onclick: () => mutate(`step.${s}.restart`, (rec) => {
+        rec.steps[s].restartNumbering = !rec.steps[s].restartNumbering;
+      }),
+    }, icon('renumber')),
     breakToggle(step, s),
     iconButton('x', t('editor.removeHeading'), { class: 'row-x', tabindex: '-1', dataset: { remove: `step:${s}` } }));
 }
@@ -330,12 +340,12 @@ function breakToggle(step, s) {
 function stepsSection() {
   const t = state.t;
   const steps = state.recipe.steps;
-  let number = 0;
+  const numbers = stepNumbers(steps);
   return h('section', { class: 'ed-sec' },
     h('div', { class: 'sec-head' }, h('h3', {}, t('editor.steps'))),
     steps.map((step, s) => {
       if (step.heading) return stepHeadingRow(step, s);
-      number += 1;
+      const number = numbers[s];
       return h('div', { class: `row step-row${step.breakBefore && s > 0 ? ' has-break' : ''}`, dataset: { row: `step:${s}` } },
         h('span', { class: 'grip', draggable: 'true', title: t('editor.drag'), dataset: { drag: `step:${s}` } }, icon('grip')),
         h('span', { class: 'num' }, `${number}.`),
