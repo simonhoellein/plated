@@ -10,7 +10,7 @@ import { filledIngredientGroups, filledSteps, filledStages, categoryName, catego
 import { textOn } from '../../shared/colors.js';
 import { formatAmount } from '../../shared/units.js';
 import { heatModeSvg, STAGE_ICONS, formatDuration, formatTemp } from '../../shared/baking.js';
-import { cardStrings, format, formatCardDate } from '../../shared/i18n.js';
+import { cardStrings, formatCardDate } from '../../shared/i18n.js';
 import { pageSize, sheetSize, slotOffsets, layoutSheets, paperCount, MM_TO_PX } from '../../shared/paper.js';
 import { paginate } from '../../shared/layout.js';
 
@@ -99,7 +99,7 @@ function stageBlock(stage, index, count, words) {
   if (temp) value(STAGE_ICONS.temp, temp);
   const time = formatDuration(stage);
   if (time) value(STAGE_ICONS.time, time);
-  if (stage.rack.trim()) value(STAGE_ICONS.rack, format(words.rack, { n: stage.rack.trim() }));
+  if (words.racks[stage.rack]) value(STAGE_ICONS.rack, words.racks[stage.rack]);
   if (stage.preheat) value(STAGE_ICONS.preheat, words.preheat);
   if (stage.note.trim()) row.append(el('span', 'note', stage.note.trim()));
   return row;

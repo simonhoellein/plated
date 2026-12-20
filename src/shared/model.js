@@ -1,6 +1,8 @@
 // A recipe holds only content. How it looks comes from the style in the settings,
 // so every card in the library is printed the same way.
 
+import { normalizeRack } from './baking.js';
+
 export const SCHEMA_VERSION = 1;
 export const RECIPE_TYPES = ['cooking', 'baking'];
 export const INGREDIENT_MODES = ['table', 'list'];
@@ -72,7 +74,7 @@ export function emptyStage(partial = {}) {
     temp: text(partial.temp, 40),
     duration: text(partial.duration, 40),
     durationUnit: partial.durationUnit === 'h' ? 'h' : 'min',
-    rack: text(partial.rack, 20),
+    rack: normalizeRack(partial.rack),
     preheat: Boolean(partial.preheat),
     note: text(partial.note, 1000),
   };

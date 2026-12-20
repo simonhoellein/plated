@@ -53,6 +53,11 @@ test('baking stages only count on baking recipes', () => {
   assert.equal(baking[0].durationUnit, 'min');
 });
 
+test('old rack numbers become positions', () => {
+  const racks = ['1', '2', '3', '4', '5', 'middle', '7', ''].map((rack) => normalizeRecipe({ type: 'baking', baking: { stages: [{ rack }] } }).baking.stages[0].rack);
+  assert.deepEqual(racks, ['bottom', 'bottom', 'middle', 'top', 'top', 'middle', '', '']);
+});
+
 test('sortRecipes follows the category order, then the title', () => {
   const cats = [{ id: 'mains', name: 'Hauptgerichte' }, { id: 'desserts', name: 'Desserts' }];
   const list = [

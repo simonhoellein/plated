@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { STRINGS, CARD_STRINGS, translator, formatCardDate, defaultUiLanguage } from '../src/shared/i18n.js';
-import { HEAT_MODE_IDS, formatDuration, formatTemp } from '../src/shared/baking.js';
+import { HEAT_MODE_IDS, RACKS, formatDuration, formatTemp } from '../src/shared/baking.js';
 import { normalizeStyle, DEFAULT_STYLE } from '../src/shared/style.js';
 
 test('both interface languages have the same keys', () => {
@@ -12,6 +12,12 @@ test('both interface languages have the same keys', () => {
 test('every heat mode has a label in both card languages', () => {
   for (const lang of Object.keys(CARD_STRINGS)) {
     assert.deepEqual(Object.keys(CARD_STRINGS[lang].modes).sort(), [...HEAT_MODE_IDS].sort(), lang);
+  }
+});
+
+test('every rack position has a label in both card languages', () => {
+  for (const lang of Object.keys(CARD_STRINGS)) {
+    assert.deepEqual(Object.keys(CARD_STRINGS[lang].racks).sort(), RACKS.filter(Boolean).sort(), lang);
   }
 });
 
