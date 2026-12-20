@@ -415,7 +415,7 @@ app.whenReady().then(async () => {
   createWindow();
   scheduleChecks(autoCheck(settings), sendUpdateStatus);
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (!quitting && BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
@@ -428,5 +428,6 @@ app.on('will-quit', (event) => {
   if (cliMode || quitting) return;
   quitting = true;
   event.preventDefault();
-  storage.shutdown().catch((err) => console.warn(err)).finally(() => app.quit());
+  // app.quit() after a cancelled will-quit does not end the process on macOS; exit directly.
+  storage.shutdown().catch((err) => console.warn(err)).finally(() => app.exit(0));
 });
