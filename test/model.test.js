@@ -75,6 +75,17 @@ test('step numbers run on across subheadings unless one restarts them', () => {
     { text: 'e' },
   ].map(emptyStep);
   assert.deepEqual(stepNumbers(steps), [null, 1, 2, null, 3, null, 1, 2]);
+  // Subheadings left off the card do not restart the numbers.
+  const dropped = [
+    { text: 'a' },
+    { text: ' ', heading: true, restartNumbering: true },
+    { text: 'b' },
+    { text: 'Leer', heading: true, restartNumbering: true },
+    { text: ' ' },
+    { text: 'Tofu', heading: true },
+    { text: 'c' },
+  ].map(emptyStep);
+  assert.deepEqual(stepNumbers(dropped), [1, null, 2, null, 3, null, 4]);
 });
 
 test('baking stages only count on baking recipes', () => {

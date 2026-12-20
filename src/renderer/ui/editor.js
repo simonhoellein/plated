@@ -313,7 +313,6 @@ function stepHeadingRow(step, s) {
       title: t('editor.restartNumbering'),
       'aria-label': t('editor.restartNumbering'),
       'aria-pressed': String(step.restartNumbering),
-      tabindex: '-1',
       onclick: () => mutate(`step.${s}.restart`, (rec) => {
         rec.steps[s].restartNumbering = !rec.steps[s].restartNumbering;
       }),
