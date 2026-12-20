@@ -36,7 +36,7 @@ export const SAMPLE_RECIPE = normalizeRecipe({
   },
   baking: {
     stages: [
-      { mode: 'top-bottom', temp: '180', duration: '40-45', durationUnit: 'min', rack: '2', preheat: true },
+      { mode: 'top-bottom', temp: '180', duration: '40-45', durationUnit: 'min', rack: 'middle', preheat: true },
     ],
   },
   steps: [

@@ -206,7 +206,7 @@ function stageCard(stage, s, count) {
           h('option', { value: 'min', selected: stage.durationUnit === 'min' }, 'min'),
           h('option', { value: 'h', selected: stage.durationUnit === 'h' }, 'h')))),
       h('label', {}, t('editor.rack'), h('select', { dataset: { path: `stage.${s}.rack` } },
-        RACKS.map((v) => h('option', { value: v, selected: stage.rack === v }, v || t('editor.rackNone')))))),
+        RACKS.map((v) => h('option', { value: v, selected: stage.rack === v }, t(v ? `editor.rack.${v}` : 'editor.rackNone')))))),
     h('div', { class: 'grid2' },
       checkbox(`stage.${s}.preheat`, t('editor.preheat')),
       h('label', {}, input(`stage.${s}.note`, { placeholder: t('editor.stageNotePlaceholder'), 'aria-label': t('editor.stageNote'), maxlength: 120 }))));

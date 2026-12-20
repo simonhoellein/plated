@@ -58,7 +58,7 @@ Baking recipes have a Baking section. Each stage has:
 - a heat mode, picked from the oven symbols: Ober-/Unterhitze, Umluft, Heißluft, Oberhitze, Unterhitze, Grill, Umluft-Grill, Pizzastufe and Dampf
 - a temperature in °C
 - a duration in minutes or hours. A range like `35-40` prints as "35–40 min".
-- the rack, 1 to 5
+- the rack: top, middle or bottom
 - preheating
 - a short note, for example "pro Schicht, bis goldbraun"
 

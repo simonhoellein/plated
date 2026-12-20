@@ -39,7 +39,16 @@ export function heatModeSvg(id) {
   return (HEAT_MODES.find((m) => m.id === id) || HEAT_MODES[0]).svg;
 }
 
-export const RACKS = ['', '1', '2', '3', '4', '5'];
+export const RACKS = ['', 'top', 'middle', 'bottom'];
+
+// Older recipes stored the rail as 1 to 5, counted from the bottom like on most ovens.
+const LEGACY_RACKS = { 1: 'bottom', 2: 'bottom', 3: 'middle', 4: 'top', 5: 'top' };
+
+export function normalizeRack(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  if (RACKS.includes(v)) return v;
+  return LEGACY_RACKS[v] || '';
+}
 
 // "35-40" and "35 - 40" become "35–40", followed by the unit.
 export function formatDuration(stage) {
