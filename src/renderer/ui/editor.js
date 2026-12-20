@@ -13,6 +13,9 @@ import { closeUnitSuggestions, unitSuggestions } from './unitSuggestions.js';
 
 const root = () => document.getElementById('editor');
 
+// Same rule as a group line in parseIngredientText (src/shared/units.js).
+const HEADING_LINE = /^[^\d].{0,40}:$/;
+
 // ---- Paths: every input carries data-path, e.g. "ing.0.3.name", "step.2.text" ----
 
 function target(recipe, path) {
@@ -299,27 +302,47 @@ function ingredientsSection() {
       h('button', { type: 'button', class: 'small ghost', onclick: pasteIngredients }, icon('paste'), t('editor.pasteText'))));
 }
 
+function stepHeadingRow(step, s) {
+  const t = state.t;
+  return h('div', { class: `row step-row step-head${step.breakBefore && s > 0 ? ' has-break' : ''}`, dataset: { row: `step:${s}` } },
+    h('span', { class: 'grip', draggable: 'true', title: t('editor.drag'), dataset: { drag: `step:${s}` } }, icon('grip')),
+    input(`step.${s}.text`, { placeholder: t('editor.stepHeading'), 'aria-label': t('editor.stepHeading'), maxlength: 80 }),
+    breakToggle(step, s),
+    iconButton('x', t('editor.removeHeading'), { class: 'row-x', tabindex: '-1', dataset: { remove: `step:${s}` } }));
+}
+
+function breakToggle(step, s) {
+  const t = state.t;
+  if (s === 0) return h('span');
+  return h('button', {
+    type: 'button',
+    class: `break-toggle${step.breakBefore ? ' on' : ''}`,
+    title: t('editor.breakBeforeStep'),
+    'aria-label': t('editor.breakBeforeStep'),
+    'aria-pressed': String(step.breakBefore),
+    tabindex: '-1',
+    onclick: () => mutate(`step.${s}.break`, (rec) => {
+      rec.steps[s].breakBefore = !rec.steps[s].breakBefore;
+    }),
+  }, icon('pagebreak'));
+}
+
 function stepsSection() {
   const t = state.t;
   const steps = state.recipe.steps;
+  let number = 0;
   return h('section', { class: 'ed-sec' },
     h('div', { class: 'sec-head' }, h('h3', {}, t('editor.steps'))),
-    steps.map((step, s) => h('div', { class: `row step-row${step.breakBefore && s > 0 ? ' has-break' : ''}`, dataset: { row: `step:${s}` } },
-      h('span', { class: 'grip', draggable: 'true', title: t('editor.drag'), dataset: { drag: `step:${s}` } }, icon('grip')),
-      h('span', { class: 'num' }, `${s + 1}.`),
-      textarea(`step.${s}.text`, { placeholder: t('editor.stepPlaceholder'), 'aria-label': `${t('editor.steps')} ${s + 1}` }),
-      s > 0 ? h('button', {
-        type: 'button',
-        class: `break-toggle${step.breakBefore ? ' on' : ''}`,
-        title: t('editor.breakBeforeStep'),
-        'aria-label': t('editor.breakBeforeStep'),
-        'aria-pressed': String(step.breakBefore),
-        tabindex: '-1',
-        onclick: () => mutate(`step.${s}.break`, (rec) => {
-          rec.steps[s].breakBefore = !rec.steps[s].breakBefore;
-        }),
-      }, icon('pagebreak')) : h('span'),
-      iconButton('x', t('editor.removeStep'), { class: 'row-x', tabindex: '-1', dataset: { remove: `step:${s}` } }))),
+    steps.map((step, s) => {
+      if (step.heading) return stepHeadingRow(step, s);
+      number += 1;
+      return h('div', { class: `row step-row${step.breakBefore && s > 0 ? ' has-break' : ''}`, dataset: { row: `step:${s}` } },
+        h('span', { class: 'grip', draggable: 'true', title: t('editor.drag'), dataset: { drag: `step:${s}` } }, icon('grip')),
+        h('span', { class: 'num' }, `${number}.`),
+        textarea(`step.${s}.text`, { placeholder: t('editor.stepPlaceholder'), 'aria-label': `${t('editor.steps')} ${number}` }),
+        breakToggle(step, s),
+        iconButton('x', t('editor.removeStep'), { class: 'row-x', tabindex: '-1', dataset: { remove: `step:${s}` } }));
+    }),
     h('div', { class: 'row', dataset: { row: `step:${steps.length}`, tail: '1' } }),
     h('div', { class: 'sec-tools' },
       h('button', {
@@ -329,7 +352,15 @@ function stepsSection() {
           focusPath(`step.${steps.length}.text`);
           mutate('step', (rec) => rec.steps.push(emptyStep()));
         },
-      }, icon('plus'), t('editor.addStep'))),
+      }, icon('plus'), t('editor.addStep')),
+      h('button', {
+        type: 'button',
+        class: 'small ghost',
+        onclick: () => {
+          focusPath(`step.${steps.length}.text`);
+          mutate('step', (rec) => rec.steps.push(emptyStep({ heading: true }), emptyStep()));
+        },
+      }, icon('plus'), t('editor.addGroup'))),
     h('p', { class: 'hint' }, t('editor.stepsHint')));
 }
 
@@ -440,13 +471,16 @@ function pasteIntoRow(event, g, i) {
   });
 }
 
-// Several lines pasted into an empty step become one step each; "1." numbering goes.
+// Several lines pasted into an empty step become one step each; "1." numbering goes, and a
+// line ending in a colon ("Für die Creme:") becomes a subheading.
 function pasteIntoStep(event, s) {
   const text = event.clipboardData?.getData('text/plain') || '';
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (lines.length < 2 || state.recipe.steps[s].text.trim()) return;
   event.preventDefault();
-  const steps = lines.map((l) => emptyStep({ text: l.replace(/^\d+[.)]\s*/, '') }));
+  const steps = lines.map((l) => (HEADING_LINE.test(l)
+    ? emptyStep({ text: l.slice(0, -1).trim(), heading: true })
+    : emptyStep({ text: l.replace(/^\d+[.)]\s*/, '') })));
   focusPath(`step.${s + steps.length - 1}.text`);
   mutate('step', (rec) => rec.steps.splice(s, 1, ...steps));
 }
@@ -480,6 +514,18 @@ function onKeydown(event) {
         next.focus();
       }
     }
+  } else if (p[0] === 'step' && p[2] === 'text' && r.steps[+p[1]].heading) {
+    const s = +p[1];
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      focusPath(`step.${s + 1}.text`, 'start');
+      if (r.steps[s + 1] && !r.steps[s + 1].heading) applyFocus();
+      else mutate('step', (rec) => rec.steps.splice(s + 1, 0, emptyStep()));
+    } else if (event.key === 'Backspace' && event.target.value === '' && r.steps.length > 1) {
+      event.preventDefault();
+      focusPath(`step.${Math.max(s - 1, 0)}.text`, s > 0 ? 'end' : 'start');
+      mutate('step', (rec) => rec.steps.splice(s, 1));
+    }
   } else if (p[0] === 'step' && p[2] === 'text') {
     const s = +p[1];
     const ta = event.target;
@@ -493,8 +539,10 @@ function onKeydown(event) {
         rec.steps.splice(s + 1, 0, emptyStep({ text: after.replace(/^\s+/, '') }));
       });
     } else if (event.key === 'Backspace' && ta.selectionStart === 0 && ta.selectionEnd === 0 && s > 0) {
-      event.preventDefault();
       const prev = r.steps[s - 1].text;
+      // Step text never merges into a subheading; an empty step under one goes away.
+      if (r.steps[s - 1].heading && ta.value) return;
+      event.preventDefault();
       focusPath(`step.${s - 1}.text`, prev.length + (prev && ta.value ? 1 : 0));
       mutate('step', (rec) => {
         rec.steps[s - 1].text = prev && ta.value ? `${prev} ${ta.value}` : prev + ta.value;

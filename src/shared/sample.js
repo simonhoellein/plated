@@ -40,8 +40,10 @@ export const SAMPLE_RECIPE = normalizeRecipe({
     ],
   },
   steps: [
+    { text: 'Teig', heading: true },
     { text: 'Butter, Zucker und Vanillezucker schaumig schlagen, die Eier einzeln unterrühren' },
     { text: 'Mehl, Backpulver und Salz mischen und kurz unterheben' },
+    { text: 'Belag', heading: true },
     { text: 'Äpfel schälen, vierteln, einschneiden und mit Zitronensaft beträufeln' },
     { text: 'Teig in die Form streichen, Äpfel darauf verteilen und backen' },
     { text: 'Konfitüre erwärmen und den warmen Kuchen damit bestreichen' },

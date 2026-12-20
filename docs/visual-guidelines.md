@@ -65,7 +65,7 @@ The printed cards keep the colours of the Word template and are set in Style. Th
 
 | Name | Value | Use on the card |
 | --- | --- | --- |
-| Primary | `#156082` | title rule, details line, oven symbols |
+| Primary | `#156082` | title rule, details line, group subheadings and their dotted rule, oven symbols |
 | Accent | `#e97132` | amounts, step numbers, bullets |
 | Text | `#000000` | everything else |
 

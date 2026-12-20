@@ -65,7 +65,7 @@ export function emptyGroup(partial = {}) {
 }
 
 export function emptyStep(partial = {}) {
-  return { text: text(partial.text, 10000), breakBefore: Boolean(partial.breakBefore) };
+  return { text: text(partial.text, 10000), breakBefore: Boolean(partial.breakBefore), heading: Boolean(partial.heading) };
 }
 
 export function emptyStage(partial = {}) {
@@ -134,8 +134,10 @@ export function filledIngredientGroups(recipe) {
     .filter((g) => g.items.length);
 }
 
+// A subheading without a step below it is left out, like an empty ingredient group.
 export function filledSteps(recipe) {
-  return recipe.steps.filter((s) => filled(s.text));
+  const steps = recipe.steps.filter((s) => filled(s.text));
+  return steps.filter((s, i) => !s.heading || (steps[i + 1] && !steps[i + 1].heading));
 }
 
 export function filledStages(recipe) {
@@ -222,5 +224,6 @@ export function searchText(recipe) {
     parts.push(g.title);
     for (const i of g.items) parts.push(i.name);
   }
+  for (const s of recipe.steps) if (s.heading) parts.push(s.text);
   return parts.join(' ').toLowerCase();
 }
