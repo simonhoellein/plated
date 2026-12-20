@@ -2015,7 +2015,7 @@ button.unit-suggestions-toggle .ico {
 
 /* A subheading among the steps, styled like the title of an ingredient group */
 .step-head {
-  grid-template-columns: 16px 1fr 26px 26px;
+  grid-template-columns: 16px 1fr 26px 26px 26px;
 }
 
 .step-head input {

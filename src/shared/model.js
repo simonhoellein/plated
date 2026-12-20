@@ -65,7 +65,28 @@ export function emptyGroup(partial = {}) {
 }
 
 export function emptyStep(partial = {}) {
-  return { text: text(partial.text, 10000), breakBefore: Boolean(partial.breakBefore), heading: Boolean(partial.heading) };
+  const heading = Boolean(partial.heading);
+  return {
+    text: text(partial.text, 10000),
+    breakBefore: Boolean(partial.breakBefore),
+    heading,
+    // Only a subheading can restart the step numbers at 1.
+    restartNumbering: heading && Boolean(partial.restartNumbering),
+  };
+}
+
+// The number of every step, null for subheadings. Numbers run on across subheadings
+// unless a subheading restarts them.
+export function stepNumbers(steps) {
+  let number = 0;
+  return steps.map((s) => {
+    if (s.heading) {
+      if (s.restartNumbering) number = 0;
+      return null;
+    }
+    number += 1;
+    return number;
+  });
 }
 
 export function emptyStage(partial = {}) {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  normalizeRecipe, createRecipe, filledIngredientGroups, filledSteps, filledStages, sortRecipes,
+  normalizeRecipe, createRecipe, filledIngredientGroups, filledSteps, filledStages, sortRecipes, emptyStep, stepNumbers,
   normalizeCategories, categoryId, safeFileName, recipeFileName, DEFAULT_CATEGORIES, CATEGORY_PALETTE, nextCategoryColor,
 } from '../src/shared/model.js';
 import { textOn } from '../src/shared/colors.js';
@@ -26,7 +26,7 @@ test('normalizeRecipe migrates older shapes and drops invalid values', () => {
     type: 'grilling',
     portions: 4,
     ingredients: { mode: 'weird', items: [{ amount: 250, unit: 'g', name: 'Butter' }] },
-    steps: ['Rühren', { text: 'Backen', breakBefore: 1 }, { text: 'Belag', heading: 'yes' }],
+    steps: ['Rühren', { text: 'Backen', breakBefore: 1, restartNumbering: true }, { text: 'Belag', heading: 'yes', restartNumbering: 1 }],
     created: 'yesterday',
   });
   assert.equal(r.type, 'cooking');
@@ -34,9 +34,9 @@ test('normalizeRecipe migrates older shapes and drops invalid values', () => {
   assert.equal(r.ingredients.mode, 'table');
   assert.deepEqual(r.ingredients.groups[0].items, [{ amount: '250', unit: 'g', name: 'Butter' }]);
   assert.deepEqual(r.steps, [
-    { text: 'Rühren', breakBefore: false, heading: false },
-    { text: 'Backen', breakBefore: true, heading: false },
-    { text: 'Belag', breakBefore: false, heading: true },
+    { text: 'Rühren', breakBefore: false, heading: false, restartNumbering: false },
+    { text: 'Backen', breakBefore: true, heading: false, restartNumbering: false },
+    { text: 'Belag', breakBefore: false, heading: true, restartNumbering: true },
   ]);
   assert.match(r.created, /^\d{4}-\d{2}-\d{2}$/);
 });
@@ -61,6 +61,20 @@ test('step subheadings without a step below them are left off the card', () => {
   });
   assert.deepEqual(filledSteps(r).map((s) => s.text), ['Creme', 'Aufkochen']);
   assert.deepEqual(filledSteps(createRecipe({ steps: [{ text: 'Nur Titel', heading: true }] })), []);
+});
+
+test('step numbers run on across subheadings unless one restarts them', () => {
+  const steps = [
+    { text: 'Sauce', heading: true, restartNumbering: true },
+    { text: 'a' },
+    { text: 'b' },
+    { text: 'Tofu', heading: true },
+    { text: 'c' },
+    { text: 'Reis', heading: true, restartNumbering: true },
+    { text: 'd' },
+    { text: 'e' },
+  ].map(emptyStep);
+  assert.deepEqual(stepNumbers(steps), [null, 1, 2, null, 3, null, 1, 2]);
 });
 
 test('baking stages only count on baking recipes', () => {

@@ -86,7 +86,7 @@ Empty rows never reach the card. A recipe without ingredients has no Zutaten sec
 
 Each step is one text field. Enter starts a new step at the cursor, Shift+Enter starts a new line inside the step. Backspace at the start of a step joins it with the one before. Pasting a numbered list into an empty step makes one step per line and drops the numbers. A pasted line ending in a colon ("Für die Creme:") becomes a subheading.
 
-**Group** adds a subheading to the steps, such as "Für die Creme" and "Für die Sauce". It looks like an ingredient group on the card. The step numbers run on across subheadings. A subheading without a step below it does not print.
+**Group** adds a subheading to the steps, such as "Für die Creme" and "Für die Sauce". It looks like an ingredient group on the card. The step numbers run on across subheadings. The numbering symbol next to a subheading starts the steps below it again at 1. A subheading without a step below it does not print.
 
 The page symbol next to a step or subheading starts it on a new page.
 
