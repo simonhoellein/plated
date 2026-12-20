@@ -117,6 +117,7 @@ The settings have three tabs.
 
 - **App language**: German or English. The card language is separate and lives in Style.
 - **Author**: your name for the card header and the owner of new recipes. With a Nextcloud library it comes from your Nextcloud account and cannot be edited in plated.
+- **About plated**: the version, whether a newer one is out, and **Look for new versions at start**. **Check for updates** asks right away, **How to update** shows the steps for your system, see [Updates](#updates).
 
 **Storage**
 
@@ -126,6 +127,14 @@ The settings have three tabs.
 
 - **Categories**: these, the units and the style belong to the recipe folder, so they change when you switch folders. Rename them in place, pick a colour with the round swatch, change the order with the arrows or add new ones. A new category gets the next unused colour. Removing a category that recipes use asks where those recipes should go. The default colours all have at least 4.6:1 contrast to the white text of the card tag; keep new colours dark enough for that too. **Edit categories …** in the editor's category menu opens this tab.
 - **Units**: the unit suggestions for the ingredient table. **Restore defaults** brings back g, kg, ml, l, TL, EL, Prise, Stk and Pck.
+
+## Updates
+
+A few seconds after the start, and then once a day while it runs, plated asks GitHub for the number of the latest release. Drafts and pre-releases do not count. When a newer version is out, a note in the lower right corner says so and an **Update** button appears in the top bar. Both open **How to update**, which knows how plated was installed (pacman, deb or rpm package, AppImage, macOS build or source folder) and shows the steps and the command for it, with buttons to copy the command, download the new file and open the release page. plated does not install updates by itself.
+
+The **Help** menu has **How to Update plated…** and **Check for Updates…**, which also says when plated is up to date or the check failed, and links to the release notes, this guide and the issue tracker.
+
+Switch the check off in **Settings → General**, or with `PLATED_NO_UPDATE_CHECK=1`. The Help menu and **Check for updates** still work then.
 
 ## Keyboard shortcuts
 

@@ -10,6 +10,7 @@ import {
 } from './dialogs.js';
 import { updateUnitList } from './editor.js';
 import { errorText, resolveConflict, syncText } from './sync.js';
+import { checkNow, showUpdateHelp, statusText } from './updates.js';
 
 const root = () => document.getElementById('panel-settings');
 
@@ -568,7 +569,22 @@ function generalTab() {
 
     h('h3', {}, t('settings.about')),
     h('p', { class: 'hint' }, 'plated · ', t('settings.version', { v: state.appInfo.version })),
+    updateRow(),
+    h('label', { class: 'check' }, h('input', {
+      type: 'checkbox',
+      checked: s.checkUpdates,
+      onchange: (e) => updateSettings({ checkUpdates: e.target.checked }),
+    }), t('update.auto')),
+    h('p', { class: 'hint' }, t('update.autoHint')),
+    h('div', { class: 'btn-row' },
+      h('button', { type: 'button', class: 'small', disabled: state.updates?.state === 'checking', onclick: () => checkNow() }, icon('sync'), t('update.checkNow')),
+      h('button', { type: 'button', class: 'small ghost', onclick: () => showUpdateHelp() }, t('update.help'))),
   ];
+}
+
+function updateRow() {
+  const text = statusText();
+  return h('p', { class: `hint update-line${state.updates?.newer ? ' newer' : ''}${state.updates?.state === 'error' ? ' warn' : ''}` }, text);
 }
 
 const TABS = [
@@ -611,6 +627,11 @@ on('library', () => {
 });
 
 on('storage', storageChanged);
+
+// The update check finished or started: the About section shows the news.
+on('updates', () => {
+  if (state.panel === 'settings' && tab === 'general' && !root().contains(document.activeElement)) buildSettingsPanel();
+});
 
 // Asked for from elsewhere, e.g. "Edit categories" in the editor.
 on('settings-tab', (next) => {

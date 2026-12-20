@@ -6,14 +6,14 @@ npm start   # run the app
 npm test    # run the unit tests
 ```
 
-The tests use the Node.js test runner and cover the parts without a UI: the recipe model and its migration, ingredient line parsing, units, the page-break algorithm, paper sizes and two-per-sheet geometry, CUPS media names, the card style, baking value formatting, the translations, and the network library. Those tests run the WebDAV client, Nextcloud Login Flow v2 and the sync engine against a small fake Nextcloud in `test/helpers/fakeDav.js`, including the conflict cases and a hostile server.
+The tests use the Node.js test runner and cover the parts without a UI: the recipe model and its migration, ingredient line parsing, units, the page-break algorithm, paper sizes and two-per-sheet geometry, CUPS media names, the card style, baking value formatting, the translations, version comparison and the update commands, and the network library. Those tests run the WebDAV client, Nextcloud Login Flow v2 and the sync engine against a small fake Nextcloud in `test/helpers/fakeDav.js`, including the conflict cases and a hostile server.
 
 Pull requests and pushes to `main` run the tests and a syntax check of every file in `src` (`.github/workflows/test.yml`). A pushed tag like `v0.2.0` builds the Linux packages and attaches them to a draft release (`.github/workflows/release.yml`).
 
 ## Code layout
 
 ```
-src/main/          Electron main process: window, menu, IPC, settings, printing
+src/main/          Electron main process: window, menu, IPC, settings, printing, update check
 src/main/storage/  The recipe library: local folder, WebDAV/Nextcloud client, sync engine, keyring
 src/preload.cjs    Bridge between the windows and the main process
 src/renderer/      Interface (app.js, ui/), card renderer (lib/render.js, card.css) and the print page

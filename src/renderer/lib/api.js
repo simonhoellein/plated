@@ -9,6 +9,9 @@ export const api = {
   getSettings: unwrap('getSettings'),
   setSettings: unwrap('setSettings'),
   appInfo: unwrap('appInfo'),
+  updateStatus: unwrap('updateStatus'),
+  checkUpdates: unwrap('checkUpdates'),
+  openUpdateLink: unwrap('openUpdateLink'),
   listRecipes: unwrap('listRecipes'),
   saveRecipe: unwrap('saveRecipe'),
   deleteRecipe: unwrap('deleteRecipe'),
@@ -41,4 +44,5 @@ export const api = {
   onLibrarySettings: (fn) => window.bridge.onLibrarySettings(fn),
   onStorageStatus: (fn) => window.bridge.onStorageStatus(fn),
   onStorageSwitched: (fn) => window.bridge.onStorageSwitched(fn),
+  onUpdateStatus: (fn) => window.bridge.onUpdateStatus(fn),
 };

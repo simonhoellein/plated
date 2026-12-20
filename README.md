@@ -7,7 +7,7 @@
 
 plated is a desktop app for recipe cards. You write the recipe, plated lays it out in one fixed style and prints it or saves it as a PDF. It replaces my old Word recipe template, and the cards look like the ones that template made: Absans, a blue title rule, orange amounts and step numbers, on A5.
 
-It runs on Linux and macOS and works offline.
+It runs on Linux and macOS and works offline. At start it asks GitHub whether a newer version is out, which you can switch off in the settings.
 
 ![The plated editor with the Baumkuchen recipe, its baking stage and the A5 card preview](docs/screenshots/editor.webp)
 
@@ -53,7 +53,7 @@ npm install
 npm start
 ```
 
-[Installing and building](docs/install.md) covers macOS builds and the Linux packages.
+[Installing and building](docs/install.md) covers macOS builds, the Linux packages and [updating](docs/install.md#updating).
 
 ## Quick start
 

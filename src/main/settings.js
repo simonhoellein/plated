@@ -42,6 +42,7 @@ function clean(raw) {
     libraryPath: typeof s.libraryPath === 'string' && path.isAbsolute(s.libraryPath) ? s.libraryPath : defaultLibraryPath(),
     storage: normalizeStorage(s.storage),
     author: typeof s.author === 'string' ? s.author.slice(0, 120) : '',
+    checkUpdates: s.checkUpdates !== false,
     categories: normalizeCategories(s.categories),
     units: normalizeUnits(s.units),
     style: normalizeStyle(s.style),

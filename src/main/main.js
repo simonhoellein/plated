@@ -14,6 +14,10 @@ import { normalizeStyle } from '../shared/style.js';
 import { CARD_PAPERS, DUPLEX_MODES, PAPER_WEIGHTS } from '../shared/paper.js';
 import { translator } from '../shared/i18n.js';
 import { LIBRARY_KEYS } from '../shared/libraryConfig.js';
+import { REPO_URL, RELEASES_URL } from '../shared/release.js';
+import {
+  checkForUpdates, installInfo, scheduleChecks, updateLink, updateStatus,
+} from './updates.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PRELOAD = path.join(here, '..', 'preload.cjs');
@@ -98,9 +102,24 @@ handle('settings:get', () => loadSettings());
 handle('settings:set', async (patch) => {
   const next = await updateSettings(patch && typeof patch === 'object' ? patch : {});
   uiLanguage = next.uiLanguage;
+  if (patch && 'checkUpdates' in patch) scheduleChecks(autoCheck(next), sendUpdateStatus);
   return next;
 });
-handle('app:info', () => ({ version: app.getVersion(), platform: process.platform }));
+handle('app:info', async () => ({ version: app.getVersion(), platform: process.platform, install: await installInfo() }));
+
+// PLATED_NO_UPDATE_CHECK=1 switches the automatic check off, e.g. for distribution packages.
+const autoCheck = (settings) => settings.checkUpdates && !process.env.PLATED_NO_UPDATE_CHECK;
+
+function sendUpdateStatus(status) {
+  mainWindow?.webContents.send('updates:status', status);
+}
+
+handle('updates:status', () => updateStatus());
+handle('updates:check', () => checkForUpdates(sendUpdateStatus));
+handle('updates:open', async (target) => {
+  await shell.openExternal(await updateLink(text(String(target ?? ''), 20)));
+  return true;
+});
 
 handle('library:list', async () => ({ ...(await storage.library().list()), dir: storage.libraryLabel() }));
 handle('library:save', (payload) => storage.library().save(payload));
@@ -293,6 +312,18 @@ function buildMenu() {
         { role: 'togglefullscreen' },
       ],
     },
+    {
+      role: 'help',
+      label: 'Help',
+      submenu: [
+        { label: 'How to Update plated…', click: () => sendMenu('help:update') },
+        { label: 'Check for Updates…', click: () => sendMenu('help:check') },
+        { type: 'separator' },
+        { label: 'Release Notes', click: () => shell.openExternal(RELEASES_URL) },
+        { label: 'User Guide', click: () => shell.openExternal(`${REPO_URL}/blob/main/docs/usage.md`) },
+        { label: 'Report a Problem', click: () => shell.openExternal(`${REPO_URL}/issues`) },
+      ],
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -382,6 +413,7 @@ app.whenReady().then(async () => {
   ensureDesktopIntegration(ICON).catch((err) => console.warn('Could not install the desktop entry:', err.message));
   buildMenu();
   createWindow();
+  scheduleChecks(autoCheck(settings), sendUpdateStatus);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

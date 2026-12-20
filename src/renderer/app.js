@@ -15,6 +15,7 @@ import { buildSettingsPanel } from './ui/settingsPanel.js';
 import { toast } from './ui/dialogs.js';
 import { confirmDelete, duplicate } from './ui/actions.js';
 import { enhanceAllSelects } from './ui/select.js';
+import { initUpdates, showUpdateHelp, checkFromMenu } from './ui/updates.js';
 import './ui/sync.js';
 
 const $ = (id) => document.getElementById(id);
@@ -110,6 +111,8 @@ function onMenu(action) {
   else if (action === 'import') api.importRecipes().then((l) => l.length && toast(state.t('toast.imported', { n: l.length }), 'success')).catch((err) => toast(err.message, 'error'));
   else if (action === 'export') exportCurrent();
   else if (action === 'print') showPanel('print');
+  else if (action === 'help:update') showUpdateHelp();
+  else if (action === 'help:check') checkFromMenu();
   else if (action === 'undo') {
     if (!nativeEdit('undo')) undo();
   } else if (action === 'redo') {
@@ -177,6 +180,7 @@ async function start() {
   rebuild();
   updateTopbar();
   refreshPreview(true);
+  initUpdates();
 
   window.addEventListener('beforeunload', () => {
     saveOnClose();

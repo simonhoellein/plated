@@ -19,6 +19,21 @@ The packages install the app to `/opt/plated` and add the `plated` command and a
 sha256sum -c --ignore-missing SHA256SUMS.txt
 ```
 
+## Updating
+
+plated tells you when a newer release is out (see [Updates](usage.md#updates)), and **Help → How to Update plated…** shows the steps for the way it was installed. In short:
+
+| Installed as | Update |
+| --- | --- |
+| pacman package | download the new `.pacman`, then `sudo pacman -U plated-<version>-x64.pacman` |
+| deb package | download the new `.deb`, then `sudo apt install ./plated-<version>-amd64.deb` |
+| rpm package | download the new `.rpm`, then `sudo dnf install ./plated-<version>-x86_64.rpm` |
+| AppImage | download the new AppImage, `chmod +x` it, start it and delete the old file. The menu entry follows the new file on its first start. |
+| macOS build | `git pull && npm ci && npm run dist:mac` in the source folder, then replace the app in Applications |
+| From source | `git pull && npm install && npm start` |
+
+Quit plated before you start the new version. Recipes and settings stay where they are.
+
 ## Run from source
 
 You need Node.js 20 or newer and npm.
