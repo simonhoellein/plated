@@ -136,7 +136,7 @@ export function buildBlocks(recipe, ctx) {
   if (groups.length) {
     heading(words.ingredients, recipe.breaks.beforeIngredients);
     for (const group of groups) {
-      if (group.title) blocks.push(block(el('div', `c-group ${mode}`, group.title), { keepWithNext: true }));
+      if (group.title) blocks.push(block(el('div', 'c-group', group.title), { keepWithNext: true }));
       for (const item of group.items) {
         if (mode === 'list') {
           const row = el('div', 'c-bullet');
@@ -154,10 +154,21 @@ export function buildBlocks(recipe, ctx) {
   const steps = filledSteps(recipe);
   if (steps.length) {
     heading(words.steps, recipe.breaks.beforeSteps);
+    // Subheadings do not count; the numbers run on across them. A page break on the first
+    // step under a subheading moves up to the subheading, so it never ends a page alone.
+    let number = 0;
     steps.forEach((step, i) => {
+      const prev = steps[i - 1];
+      const next = steps[i + 1];
+      if (step.heading) {
+        const breakBefore = i > 0 && (step.breakBefore || Boolean(next?.breakBefore));
+        blocks.push(block(el('div', 'c-group', step.text.trim()), { keepWithNext: true, breakBefore }));
+        return;
+      }
+      number += 1;
       const row = el('div', `c-step${i === 0 ? ' lead' : ''}`);
-      row.append(el('span', 'mark', `${i + 1}.`), el('span', 'txt', step.text.trim()));
-      blocks.push(block(row, { breakBefore: i > 0 && step.breakBefore }));
+      row.append(el('span', 'mark', `${number}.`), el('span', 'txt', step.text.trim()));
+      blocks.push(block(row, { breakBefore: i > 0 && step.breakBefore && !prev.heading }));
     });
   }
 

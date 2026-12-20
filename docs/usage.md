@@ -73,16 +73,18 @@ Switching to a bullet list asks for confirmation and removes all amounts and uni
 - Enter adds a row below and Backspace in an empty row removes it. The arrow keys move between rows.
 - The unit field suggests the units from Settings and every unit used in your recipes. Type to filter them, or use the arrow to open the list. Use the arrow keys and Enter to choose a suggestion. Anything else can be typed in, such as "Stangen" or "Zweige". An empty unit is fine ("2 Karotten").
 - Drag a row by its handle on the left to move it, also into another group.
-- **Group** adds a group with its own subheading, such as "Teig" and "Füllung".
+- **Group** adds a group with its own subheading, such as "Teig" and "Füllung". On the card the subheading is in the primary colour, starts at the left edge of the text and has a dotted line under the whole row.
 - **Paste as text** takes a whole list. Each line like "250 g Butter" or "1 Prise Salz" becomes a row with amount, unit and name, and a line ending in a colon ("Teig:") starts a group. Pasting several lines straight into a row does the same.
 
 Empty rows never reach the card. A recipe without ingredients has no Zutaten section.
 
 ### Steps
 
-Each step is one text field. Enter starts a new step at the cursor, Shift+Enter starts a new line inside the step. Backspace at the start of a step joins it with the one before. Pasting a numbered list into an empty step makes one step per line and drops the numbers.
+Each step is one text field. Enter starts a new step at the cursor, Shift+Enter starts a new line inside the step. Backspace at the start of a step joins it with the one before. Pasting a numbered list into an empty step makes one step per line and drops the numbers. A pasted line ending in a colon ("Für die Creme:") becomes a subheading.
 
-The page symbol next to a step starts that step on a new page.
+**Group** adds a subheading to the steps, such as "Für die Creme" and "Für die Sauce". It looks like an ingredient group on the card. The step numbers run on across subheadings. A subheading without a step below it does not print.
+
+The page symbol next to a step or subheading starts it on a new page.
 
 ### Tips
 
@@ -103,7 +105,7 @@ Ctrl+Z and Ctrl+Shift+Z undo and redo edits of the open recipe. Typing in one fi
 The Style panel sets how every card looks. The recipes contain no styling, so a change here changes all cards. While no recipe is open, the preview shows a sample recipe.
 
 - **Paper**: the card size and the margins in mm. The defaults are A5 with the margins of the Word template, except the bottom margin, which is 14 mm instead of 20 mm to leave room for the baking line.
-- **Type and colours**: the font (Absans, Inter, Space Grotesk or the name of any installed font) and the three colours: text, the title rule with the details line, and the amounts with the step numbers.
+- **Type and colours**: the font (Absans, Inter, Space Grotesk or the name of any installed font) and the three colours: text, the title rule with the details line and the group subheadings, and the amounts with the step numbers.
 - **Font sizes**: title, details line, headings, text and tips, in pt. The amount column is 20 mm wide and grows by itself for long amounts like "4 Stangen".
 - **Card header**: the category tag and the details under the title (portions, date, author), and the card language, German or English. The category appears as a tag in its colour in the upper right corner of the first page, in the top margin above the title. The author name comes from Settings, the date is the day the recipe was created.
 

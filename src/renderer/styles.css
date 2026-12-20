@@ -1996,6 +1996,26 @@ button.unit-suggestions-toggle .ico {
   margin-top: 4px;
 }
 
+/* A subheading among the steps, styled like the title of an ingredient group */
+.step-head {
+  grid-template-columns: 16px 1fr 26px 26px;
+}
+
+.step-head input {
+  min-height: 34px !important;
+  border-style: dashed !important;
+  background: transparent !important;
+  font-weight: 600;
+}
+
+.step-head input:focus {
+  border-style: solid !important;
+}
+
+.step-row + .step-head:not(.has-break) {
+  margin-top: var(--ui-space-4);
+}
+
 .break-toggle {
   width: 26px;
   min-height: 26px;

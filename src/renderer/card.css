@@ -153,19 +153,27 @@
   padding-top: 6pt;
 }
 
+/* Subheadings of ingredient groups and steps ("Für die Creme:"): primary colour, starting
+   at the left edge of the text area, with a dotted rule across the whole row. */
 .c-group {
   padding-top: 6pt;
-  font-weight: 700;
+  border-bottom: 0.5pt dotted var(--c-primary);
+  color: var(--c-primary);
   line-height: 1.6;
   letter-spacing: 0.02em;
 }
 
-.c-group.table {
-  padding-left: calc(var(--amount-col) - 0.4mm);
+.c-heading + .c-group {
+  padding-top: 0;
 }
 
-.c-group.list {
-  padding-left: 12.7mm;
+.c-group + .c-ing,
+.c-group + .c-bullet {
+  padding-top: 3pt;
+}
+
+.c-group + .c-step {
+  padding-top: 4pt;
 }
 
 /* Ingredients with amounts: amount and unit right-aligned in their own column */

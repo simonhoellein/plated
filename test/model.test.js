@@ -26,14 +26,18 @@ test('normalizeRecipe migrates older shapes and drops invalid values', () => {
     type: 'grilling',
     portions: 4,
     ingredients: { mode: 'weird', items: [{ amount: 250, unit: 'g', name: 'Butter' }] },
-    steps: ['Rühren', { text: 'Backen', breakBefore: 1 }],
+    steps: ['Rühren', { text: 'Backen', breakBefore: 1 }, { text: 'Belag', heading: 'yes' }],
     created: 'yesterday',
   });
   assert.equal(r.type, 'cooking');
   assert.deepEqual(r.portions, { amount: '4', label: '' });
   assert.equal(r.ingredients.mode, 'table');
   assert.deepEqual(r.ingredients.groups[0].items, [{ amount: '250', unit: 'g', name: 'Butter' }]);
-  assert.deepEqual(r.steps, [{ text: 'Rühren', breakBefore: false }, { text: 'Backen', breakBefore: true }]);
+  assert.deepEqual(r.steps, [
+    { text: 'Rühren', breakBefore: false, heading: false },
+    { text: 'Backen', breakBefore: true, heading: false },
+    { text: 'Belag', breakBefore: false, heading: true },
+  ]);
   assert.match(r.created, /^\d{4}-\d{2}-\d{2}$/);
 });
 
@@ -43,6 +47,20 @@ test('empty sections are left off the card, so a recipe can have Zutaten only', 
   });
   assert.deepEqual(filledIngredientGroups(r), [{ title: '', items: [{ amount: '', unit: '', name: 'Zutat ohne Menge' }] }]);
   assert.deepEqual(filledSteps(r), []);
+});
+
+test('step subheadings without a step below them are left off the card', () => {
+  const r = createRecipe({
+    steps: [
+      { text: 'Leer', heading: true },
+      { text: 'Creme', heading: true },
+      { text: 'Aufkochen' },
+      { text: ' ' },
+      { text: 'Sauce', heading: true },
+    ],
+  });
+  assert.deepEqual(filledSteps(r).map((s) => s.text), ['Creme', 'Aufkochen']);
+  assert.deepEqual(filledSteps(createRecipe({ steps: [{ text: 'Nur Titel', heading: true }] })), []);
 });
 
 test('baking stages only count on baking recipes', () => {

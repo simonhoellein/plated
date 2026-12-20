@@ -20,7 +20,7 @@ It runs on Linux and macOS and works offline.
 - Cooking and baking recipes. Baking recipes get oven settings on the card: heat mode as an oven symbol, temperature, time, rack and preheating, with as many stages as the recipe needs.
 - Categories you set up yourself (Vorspeisen, Salate, Hauptgerichte, Desserts …), each with its own colour. The library groups recipes by them, and the card shows the category as a coloured tag in the upper right corner.
 - Portions with a free label, so "12 Stücke" or "1 Springform Ø 26 cm" work too.
-- Ingredients as a table with amount and unit, or as a plain bullet list. Units come from a list you can edit, and any other unit can be typed in. Ingredients can be split into groups such as Teig and Füllung.
+- Ingredients as a table with amount and unit, or as a plain bullet list. Units come from a list you can edit, and any other unit can be typed in. Ingredients can be split into groups such as Teig and Füllung, and the steps can get subheadings the same way.
 - Pasting "250 g Butter" lines fills in amount, unit and name.
 - Zubereitung and Tipps are optional. A recipe with only Zutaten prints only Zutaten.
 - Long recipes continue on the next page, with the title and page numbers on every page. You can also start a section or a step on a new page.
