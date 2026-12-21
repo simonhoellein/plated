@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   normalizeRecipe, createRecipe, filledIngredientGroups, filledSteps, filledStages, sortRecipes, emptyStep, stepNumbers,
   normalizeCategories, categoryId, safeFileName, recipeFileName, DEFAULT_CATEGORIES, CATEGORY_PALETTE, nextCategoryColor,
+  exportRecipeJson, resolveImportCategory,
 } from '../src/shared/model.js';
 import { textOn } from '../src/shared/colors.js';
 
@@ -136,4 +137,24 @@ test('file names follow the title and stay inside the folder', () => {
 test('category tags get readable text', () => {
   for (const c of [...DEFAULT_CATEGORIES, ...CATEGORY_PALETTE.map((color) => ({ color, name: color }))]) assert.equal(textOn(c.color), '#ffffff', c.name);
   assert.equal(textOn('#f5e663'), '#1a1a1a');
+});
+
+test('exportRecipeJson adds the category and stays readable by normalizeRecipe', () => {
+  const recipe = createRecipe({ title: 'Kuchen', category: 'dessert' });
+  const data = JSON.parse(exportRecipeJson(recipe, { name: 'Dessert', color: '#AABBCC' }));
+  assert.deepEqual(data.categoryInfo, { name: 'Dessert', color: '#aabbcc' });
+  assert.deepEqual(normalizeRecipe(data), normalizeRecipe(recipe));
+  assert.equal('categoryInfo' in JSON.parse(exportRecipeJson(recipe, null)), false);
+});
+
+test('resolveImportCategory keeps known ids, matches names and adds missing categories', () => {
+  const cats = [{ id: 'dessert', name: 'Dessert', color: '#111111' }];
+  const info = (name, color = '#222222') => ({ name, color });
+  assert.deepEqual(resolveImportCategory({ category: 'dessert', categoryInfo: info('Other') }, cats), { category: 'dessert', categories: cats, added: null });
+  assert.equal(resolveImportCategory({ category: 'nachtisch', categoryInfo: info('dessert') }, cats).category, 'dessert');
+  assert.deepEqual(resolveImportCategory({ category: 'gone' }, cats), { category: 'gone', categories: cats, added: null });
+  const res = resolveImportCategory({ category: 'suppe', categoryInfo: info('Suppen') }, cats);
+  assert.deepEqual(res.added, { id: 'suppe', name: 'Suppen', color: '#222222' });
+  assert.deepEqual(res.categories, [...cats, res.added]);
+  assert.equal(resolveImportCategory({ category: 'x', categoryInfo: info('X', 'red') }, cats).added.color, nextCategoryColor(cats));
 });

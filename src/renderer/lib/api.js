@@ -17,6 +17,7 @@ export const api = {
   saveRecipe: unwrap('saveRecipe'),
   deleteRecipe: unwrap('deleteRecipe'),
   importRecipes: unwrap('importRecipes'),
+  exportRecipeFile: unwrap('exportRecipeFile'),
   chooseLibrary: unwrap('chooseLibrary'),
   revealLibrary: unwrap('revealLibrary'),
   revealRecipe: unwrap('revealRecipe'),

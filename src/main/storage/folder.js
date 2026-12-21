@@ -2,7 +2,7 @@ import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { RECIPE_EXT, normalizeRecipe, recipeFileName, today, uid } from '../../shared/model.js';
+import { RECIPE_EXT, normalizeRecipe, recipeFileName, resolveImportCategory, today, uid } from '../../shared/model.js';
 import { LIBRARY_CONFIG_FILE, libraryConfigJson, normalizeLibraryConfig } from '../../shared/libraryConfig.js';
 
 // A recipe library on disk: a plain folder with one <Title>.plated.json per recipe and the
@@ -153,18 +153,23 @@ export class FolderLibrary {
   }
 
   // A file whose recipe id is already in the library gets a new id, so it becomes a copy.
-  async importFiles(paths) {
+  // Categories are mapped with resolveImportCategory; the result lists the extended categories.
+  async importFiles(paths, categories = []) {
     const { recipes } = await this.list();
     const ids = new Set(recipes.map((r) => r.recipe.id));
     const imported = [];
+    let cats = categories;
     for (const source of paths) {
       if ((await fs.stat(source)).size > MAX_RECIPE_BYTES) throw new Error(`${path.basename(source)}: file is too large`);
-      const recipe = normalizeRecipe(JSON.parse(await fs.readFile(source, 'utf8')));
+      const raw = JSON.parse(await fs.readFile(source, 'utf8'));
+      const resolved = resolveImportCategory(raw, cats);
+      cats = resolved.categories;
+      const recipe = normalizeRecipe({ ...raw, category: resolved.category });
       if (ids.has(recipe.id)) recipe.id = uid();
       ids.add(recipe.id);
       imported.push(this.saveSync({ recipe, file: null }));
     }
-    return imported;
+    return { imported, categories: cats, added: cats !== categories };
   }
 
   // plated-library.json, or null when the library has none yet.

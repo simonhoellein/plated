@@ -13,7 +13,7 @@ import { buildStylePanel } from './ui/stylePanel.js';
 import { buildPrintPanel, exportCurrent } from './ui/printPanel.js';
 import { buildSettingsPanel } from './ui/settingsPanel.js';
 import { toast } from './ui/dialogs.js';
-import { confirmDelete, duplicate } from './ui/actions.js';
+import { confirmDelete, duplicate, exportRecipeFile } from './ui/actions.js';
 import { enhanceAllSelects } from './ui/select.js';
 import { initUpdates, showUpdateHelp, checkFromMenu } from './ui/updates.js';
 import { showOnboarding } from './ui/onboarding.js';
@@ -111,6 +111,7 @@ function onMenu(action) {
   else if (action === 'duplicate') duplicate();
   else if (action === 'import') api.importRecipes().then((l) => l.length && toast(state.t('toast.imported', { n: l.length }), 'success')).catch((err) => toast(err.message, 'error'));
   else if (action === 'export') exportCurrent();
+  else if (action === 'exportFile') exportRecipeFile();
   else if (action === 'print') showPanel('print');
   else if (action === 'help:update') showUpdateHelp();
   else if (action === 'help:check') checkFromMenu();

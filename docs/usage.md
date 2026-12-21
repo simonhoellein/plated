@@ -18,7 +18,7 @@ plated saves on its own, shortly after you stop typing and when you switch recip
 
 **Delete** moves the file to the system trash. Where there is no trash, for example on some network drives, the file goes to a hidden `.deleted` folder inside the recipe folder.
 
-The library footer has buttons to import `.plated.json` files from elsewhere and to open the folder in your file manager. An empty library also offers to load the example recipes.
+The library footer has buttons to import `.plated.json` files from elsewhere and to open the folder in your file manager. An empty library also offers to load the example recipes. If an imported file names a category this library doesn't have, plated uses a category with the same name or adds it.
 
 ## The library
 
@@ -40,6 +40,7 @@ Right-click a recipe in the list, or press the menu key or Shift+F10 on it, for 
 | Print … | opens the Print panel with only this recipe selected |
 | Add to print / Remove from print | adds the recipe to the Print panel's selection or takes it out, to collect several recipes for one print |
 | Export as PDF … | saves this recipe as a PDF with the current print settings |
+| Export as plated file … | saves this recipe as a `.plated.json` file, with its category name and colour, for someone else to import. File → Export Recipe File… does the same for the open recipe. |
 | Copy share link | copies a link to the [web viewer](#sharing-recipes) that shows this recipe |
 | Show in file manager | opens the recipe folder with the file selected |
 | Delete … | moves the file to the trash after asking |
