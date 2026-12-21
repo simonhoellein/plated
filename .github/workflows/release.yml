@@ -27,10 +27,6 @@ jobs:
           node-version: 24
           cache: npm
 
-      # rpmbuild for the .rpm, bsdtar for the pacman package.
-      - name: Install packaging tools
-        run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
-
       - name: Check that the tag matches package.json
         if: startsWith(github.ref, 'refs/tags/')
         run: |
@@ -42,7 +38,9 @@ jobs:
 
       - run: npm ci
       - run: npm test
-      - run: npm run dist
+      # The runners are arm64 and have rpmbuild and bsdtar preinstalled. --x64 keeps
+      # the released packages x64, electron-builder would default to the host arch.
+      - run: npm run dist -- --x64
 
       - name: Checksums
         run: cd dist && sha256sum *.AppImage *.pacman *.deb *.rpm > SHA256SUMS.txt && cat SHA256SUMS.txt
