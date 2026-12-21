@@ -5,6 +5,7 @@ import path from 'node:path';
 import { normalizeCategories } from '../shared/model.js';
 import { normalizeUnits } from '../shared/units.js';
 import { normalizeStyle } from '../shared/style.js';
+import { normalizeViewerUrl } from '../shared/share.js';
 import { UI_LANGUAGES, defaultUiLanguage } from '../shared/i18n.js';
 import { LIBRARY_KEYS, normalizeLibraryConfig } from '../shared/libraryConfig.js';
 import { normalizeStorage } from './storage/account.js';
@@ -45,6 +46,8 @@ function clean(raw) {
     storage: normalizeStorage(s.storage),
     author: typeof s.author === 'string' ? s.author.slice(0, 120) : '',
     checkUpdates: s.checkUpdates !== false,
+    // Web viewer for share links; '' means DEFAULT_VIEWER_URL.
+    shareUrl: normalizeViewerUrl(s.shareUrl),
     categories: normalizeCategories(s.categories),
     units: normalizeUnits(s.units),
     style: normalizeStyle(s.style),

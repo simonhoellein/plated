@@ -5,6 +5,7 @@ import {
 import { api } from '../lib/api.js';
 import { categoryId, nextCategoryColor } from '../../shared/model.js';
 import { DEFAULT_UNITS, normalizeUnits } from '../../shared/units.js';
+import { DEFAULT_VIEWER_URL, normalizeViewerUrl } from '../../shared/share.js';
 import {
   chooseDialog, connectedDialog, copyDialog, removeServerDialog, settingsSyncDialog, toast, waitDialog,
 } from './dialogs.js';
@@ -567,6 +568,19 @@ function generalTab() {
         onchange: (e) => updateSettings({ author: e.target.value }),
       })),
     authorFromServer() ? h('p', { class: 'hint' }, t('settings.authorFromServer')) : null,
+    h('label', {}, t('settings.shareUrl'), h('input', {
+      type: 'url',
+      value: s.shareUrl,
+      maxlength: 500,
+      placeholder: DEFAULT_VIEWER_URL,
+      onchange: (e) => {
+        const value = normalizeViewerUrl(e.target.value);
+        if (e.target.value.trim() && !value) toast(t('settings.shareUrlInvalid'), 'error');
+        e.target.value = value;
+        updateSettings({ shareUrl: value });
+      },
+    })),
+    h('p', { class: 'hint' }, t('settings.shareUrlHint')),
 
     h('h3', {}, t('settings.about')),
     h('p', { class: 'hint' }, 'plated · ', t('settings.version', { v: state.appInfo.version })),

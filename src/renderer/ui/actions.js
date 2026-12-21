@@ -4,6 +4,7 @@
 import { state, entry, emit, duplicateRecipe, deleteRecipe, updateRecipe } from '../lib/store.js';
 import { api } from '../lib/api.js';
 import { emptyStage, recipeTitle } from '../../shared/model.js';
+import { shareLink, LONG_LINK } from '../../shared/share.js';
 import { confirmDialog, toast } from './dialogs.js';
 import { runJob } from './printPanel.js';
 
@@ -71,6 +72,22 @@ export function togglePrint(id) {
 export function exportPdf(id) {
   const recipe = id === state.currentId && state.recipe ? state.recipe : entry(id)?.recipe;
   if (recipe) runJob('pdf', [recipe]);
+}
+
+// Copies a link to the web viewer that carries the whole recipe (see src/shared/share.js).
+export async function copyShareLink(id) {
+  const recipe = id === state.currentId && state.recipe ? state.recipe : entry(id)?.recipe;
+  if (!recipe) return;
+  const t = state.t;
+  try {
+    const cat = state.settings.categories.find((c) => c.id === recipe.category);
+    const link = await shareLink(state.settings.shareUrl, recipe, cat ? { name: cat.name, color: cat.color } : null);
+    await api.copyText(link);
+    if (link.length > LONG_LINK) toast(t('toast.shareLong', { title: titleOf(id) }));
+    else toast(t('toast.shareCopied', { title: titleOf(id) }), 'success');
+  } catch (err) {
+    fail(err);
+  }
 }
 
 export function reveal(id) {

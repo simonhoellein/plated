@@ -6,7 +6,7 @@ import { toast } from './dialogs.js';
 import { openContextMenu } from './contextMenu.js';
 import { syncChip } from './sync.js';
 import {
-  confirmDelete, duplicate, rename, setCategory, setType, printOnly, togglePrint, exportPdf, reveal,
+  confirmDelete, duplicate, rename, setCategory, setType, printOnly, togglePrint, exportPdf, reveal, copyShareLink,
 } from './actions.js';
 
 const root = () => document.getElementById('panel-recipes');
@@ -158,6 +158,7 @@ function menuItems(id) {
     { label: t('ctx.print'), icon: 'print', onSelect: () => printOnly(id) },
     { label: t(inPrint ? 'ctx.removeFromPrint' : 'ctx.addToPrint'), icon: inPrint ? 'minus' : 'plus', onSelect: () => togglePrint(id) },
     { label: t('ctx.exportPdf'), icon: 'pdf', onSelect: () => exportPdf(id) },
+    { label: t('ctx.share'), icon: 'link', onSelect: () => copyShareLink(id) },
     'separator',
     revealKind() === 'web'
       ? { label: t('storage.openWeb'), icon: 'external', disabled: !e?.file, onSelect: () => reveal(id) }

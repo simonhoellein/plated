@@ -202,6 +202,9 @@ export const STRINGS = {
     'settings.author': 'Autor',
     'settings.authorPlaceholder': 'Dein Name, erscheint auf Wunsch auf den Karten',
     'settings.authorFromServer': 'Aus deinem Nextcloud-Konto übernommen. Ändere den Namen dort.',
+    'settings.shareUrl': 'Web-Viewer für Links',
+    'settings.shareUrlHint': 'Adresse des plated-Web-Viewers, auf den geteilte Links zeigen. Leer lassen für den Standard. Das Rezept steckt im Link selbst und wird nirgends gespeichert.',
+    'settings.shareUrlInvalid': 'Keine gültige http(s)-Adresse, der Standard wird verwendet.',
     'settings.library': 'Rezeptordner',
     'settings.libraryHint': 'Jedes Rezept ist eine .plated.json-Datei in diesem Ordner, Kategorien, Einheiten und Stil stehen in plated-library.json. Änderungen von außen, z. B. durch Syncthing oder Nextcloud, erscheinen sofort.',
     'settings.change': 'Ändern …',
@@ -350,6 +353,7 @@ export const STRINGS = {
     'ctx.addToPrint': 'Zum Druck hinzufügen',
     'ctx.removeFromPrint': 'Aus dem Druck entfernen',
     'ctx.exportPdf': 'Als PDF exportieren …',
+    'ctx.share': 'Link zum Teilen kopieren',
     'ctx.reveal': 'Im Dateimanager zeigen',
     'ctx.delete': 'Löschen …',
     'ctx.deleteKey': 'Entf',
@@ -420,6 +424,8 @@ export const STRINGS = {
     'toast.libraryChanged': 'Rezeptordner geändert',
     'toast.reloaded': '„{title}“ wurde außerhalb geändert und neu geladen',
     'toast.error': 'Fehler: {error}',
+    'toast.shareCopied': 'Link zu „{title}“ kopiert',
+    'toast.shareLong': 'Link zu „{title}“ kopiert. Er ist sehr lang, manche Messenger kürzen ihn.',
   },
 
   en: {
@@ -620,6 +626,9 @@ export const STRINGS = {
     'settings.author': 'Author',
     'settings.authorPlaceholder': 'Your name, optionally shown on the cards',
     'settings.authorFromServer': 'Taken from your Nextcloud account. Change the name there.',
+    'settings.shareUrl': 'Web viewer for links',
+    'settings.shareUrlHint': 'Address of the plated web viewer that shared links point to. Leave empty for the default. The recipe is inside the link itself and is not stored anywhere.',
+    'settings.shareUrlInvalid': 'Not a valid http(s) address, the default is used.',
     'settings.library': 'Recipe folder',
     'settings.libraryHint': 'Each recipe is a .plated.json file in this folder; categories, units and style are in plated-library.json. Changes from outside, for example by Syncthing or Nextcloud, show up right away.',
     'settings.change': 'Change …',
@@ -768,6 +777,7 @@ export const STRINGS = {
     'ctx.addToPrint': 'Add to print',
     'ctx.removeFromPrint': 'Remove from print',
     'ctx.exportPdf': 'Export as PDF …',
+    'ctx.share': 'Copy share link',
     'ctx.reveal': 'Show in file manager',
     'ctx.delete': 'Delete …',
     'ctx.deleteKey': 'Del',
@@ -838,6 +848,8 @@ export const STRINGS = {
     'toast.libraryChanged': 'Recipe folder changed',
     'toast.reloaded': '"{title}" was changed outside the app and reloaded',
     'toast.error': 'Error: {error}',
+    'toast.shareCopied': 'Link to "{title}" copied',
+    'toast.shareLong': 'Link to "{title}" copied. It is very long; some messengers cut it off.',
   },
 };
 
