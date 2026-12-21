@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('bridge', {
   saveRecipeSync: (payload) => ipcRenderer.sendSync('library:saveSync', payload),
   deleteRecipe: invoke('library:delete'),
   importRecipes: invoke('library:import'),
+  exportRecipeFile: invoke('library:exportFile'),
   chooseLibrary: invoke('library:choose'),
   revealLibrary: invoke('library:reveal'),
   revealRecipe: invoke('library:revealFile'),

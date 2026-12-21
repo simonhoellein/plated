@@ -9,7 +9,7 @@ import {
 import * as storage from './storage/index.js';
 import { runPrintJob } from './printing.js';
 import { ensureDesktopIntegration } from './desktop.js';
-import { RECIPE_EXT, normalizeRecipe, recipeTitle, safeFileName } from '../shared/model.js';
+import { RECIPE_EXT, exportRecipeJson, normalizeRecipe, recipeTitle, safeFileName } from '../shared/model.js';
 import { normalizeStyle } from '../shared/style.js';
 import { CARD_PAPERS, DUPLEX_MODES, PAPER_WEIGHTS } from '../shared/paper.js';
 import { translator } from '../shared/i18n.js';
@@ -139,9 +139,25 @@ handle('library:delete', (file) => storage.library().delete(file));
 handle('library:import', async () => {
   const res = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'], filters: FILTERS });
   if (res.canceled || !res.filePaths.length) return [];
-  const imported = await storage.library().importFiles(res.filePaths);
+  const { imported, categories, added } = await storage.library().importFiles(res.filePaths, (await loadSettings()).categories);
+  if (added) {
+    await updateSettings({ categories }, { internal: true });
+    mainWindow?.webContents.send('settings:library', { categories });
+  }
   notifyLibrary();
   return imported;
+});
+handle('library:exportFile', async (payload) => {
+  const recipe = normalizeRecipe(payload?.recipe);
+  const category = payload?.category && typeof payload.category === 'object' ? payload.category : null;
+  const t = translator((await loadSettings()).uiLanguage);
+  const res = await dialog.showSaveDialog(mainWindow, {
+    defaultPath: `${safeFileName(recipeTitle(recipe, t('state.untitled')))}${RECIPE_EXT}`,
+    filters: FILTERS,
+  });
+  if (res.canceled || !res.filePath) return null;
+  await fs.writeFile(res.filePath, exportRecipeJson(recipe, category));
+  return { path: res.filePath };
 });
 handle('library:choose', async () => {
   const settings = await loadSettings();
@@ -281,6 +297,7 @@ function buildMenu() {
         { label: 'New Recipe', accelerator: 'CmdOrCtrl+N', click: () => sendMenu('new') },
         { label: 'Duplicate Recipe', accelerator: 'CmdOrCtrl+D', click: () => sendMenu('duplicate') },
         { label: 'Import Recipe Files…', click: () => sendMenu('import') },
+        { label: 'Export Recipe File…', click: () => sendMenu('exportFile') },
         { type: 'separator' },
         { label: 'Export PDF…', accelerator: 'CmdOrCtrl+E', click: () => sendMenu('export') },
         { label: 'Print…', accelerator: 'CmdOrCtrl+P', click: () => sendMenu('print') },

@@ -243,6 +243,33 @@ export function recipeFileName(recipe, suffix = '') {
   return `${safeFileName(recipeTitle(recipe))}${suffix}${RECIPE_EXT}`;
 }
 
+// An exported recipe file: the recipe plus its category name and colour, so another library
+// can recreate the category on import. normalizeRecipe drops categoryInfo, which keeps the
+// file readable for older versions.
+export function exportRecipeJson(recipe, category = null) {
+  const out = normalizeRecipe(recipe);
+  const name = text(category?.name, 60).trim();
+  if (name) out.categoryInfo = { name, color: isColor(category.color) ? category.color.toLowerCase() : '' };
+  return `${JSON.stringify(out, null, 2)}\n`;
+}
+
+// Maps the category of an imported file onto the library's categories. A known id stays; an
+// unknown one is matched by categoryInfo.name, or added as a new category.
+export function resolveImportCategory(raw, categories) {
+  const id = text(raw?.category, 80);
+  const info = raw?.categoryInfo && typeof raw.categoryInfo === 'object' ? raw.categoryInfo : null;
+  const name = text(info?.name, 60).trim();
+  if (categories.some((c) => c.id === id) || !name) return { category: id, categories, added: null };
+  const match = categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
+  if (match) return { category: match.id, categories, added: null };
+  const added = {
+    id: categoryId(id || name, categories),
+    name,
+    color: isColor(info.color) ? info.color.toLowerCase() : nextCategoryColor(categories),
+  };
+  return { category: added.id, categories: [...categories, added], added };
+}
+
 export function searchText(recipe) {
   const parts = [recipe.title, recipe.owner];
   for (const g of recipe.ingredients.groups) {

@@ -74,6 +74,19 @@ export function exportPdf(id) {
   if (recipe) runJob('pdf', [recipe]);
 }
 
+// Saves the recipe as a .plated.json file, with its category name and colour for importing.
+export async function exportRecipeFile(id = state.currentId) {
+  const recipe = id === state.currentId && state.recipe ? state.recipe : entry(id)?.recipe;
+  if (!recipe) return;
+  try {
+    const cat = state.settings.categories.find((c) => c.id === recipe.category);
+    const res = await api.exportRecipeFile({ recipe, category: cat ? { name: cat.name, color: cat.color } : null });
+    if (res) toast(state.t('toast.fileExported', { title: titleOf(id) }), 'success');
+  } catch (err) {
+    fail(err);
+  }
+}
+
 // Copies a link to the web viewer that carries the whole recipe (see src/shared/share.js).
 export async function copyShareLink(id) {
   const recipe = id === state.currentId && state.recipe ? state.recipe : entry(id)?.recipe;
