@@ -1,7 +1,7 @@
 {
   "name": "plated",
   "productName": "plated",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Offline desktop app that lays out your recipes as printable cards",
   "main": "src/main/main.js",
   "desktopName": "org.shoellein.Plated.desktop",
