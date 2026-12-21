@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, dialog, ipcMain, powerMonitor, shell } from 'electron';
+import { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, powerMonitor, shell } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,6 +104,10 @@ handle('settings:set', async (patch) => {
   uiLanguage = next.uiLanguage;
   if (patch && 'checkUpdates' in patch) scheduleChecks(autoCheck(next), sendUpdateStatus);
   return next;
+});
+handle('clipboard:write', (value) => {
+  clipboard.writeText(text(value, 300_000));
+  return true;
 });
 handle('app:info', async () => ({ version: app.getVersion(), platform: process.platform, install: await installInfo() }));
 

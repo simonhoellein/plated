@@ -40,6 +40,7 @@ Right-click a recipe in the list, or press the menu key or Shift+F10 on it, for 
 | Print … | opens the Print panel with only this recipe selected |
 | Add to print / Remove from print | adds the recipe to the Print panel's selection or takes it out, to collect several recipes for one print |
 | Export as PDF … | saves this recipe as a PDF with the current print settings |
+| Copy share link | copies a link to the [web viewer](#sharing-recipes) that shows this recipe |
 | Show in file manager | opens the recipe folder with the file selected |
 | Delete … | moves the file to the trash after asking |
 
@@ -115,6 +116,14 @@ The Style panel sets how every card looks. The recipes contain no styling, so a 
 
 **Reset to the template** brings back the values of the Word template.
 
+## Sharing recipes
+
+**Copy share link** in a recipe's context menu copies a link to the [plated web viewer](https://github.com/simonhoellein/plated-web). Anyone can open the link in a browser without installing plated. They can read the recipe on a phone, print it as a card in the default plated style, or download the `.plated.json` file and import it.
+
+The whole recipe, plus the name and colour of its category, is compressed into the part of the link after `#`. Browsers do not send that part to the server, so the recipe is not stored or seen anywhere except in the link. Because of that the link grows with the recipe. A typical recipe makes a link of 1 to 3 KB. plated warns when a link gets so long that some messengers might cut it off.
+
+To use your own viewer, for example one you host with Docker, enter its address under **Settings → General → Web viewer for links**.
+
 ## Settings
 
 The settings have three tabs.
@@ -123,6 +132,7 @@ The settings have three tabs.
 
 - **App language**: German or English. The card language is separate and lives in Style.
 - **Author**: your name for the card header and the owner of new recipes. With a Nextcloud library it comes from your Nextcloud account and cannot be edited in plated.
+- **Web viewer for links**: the address that share links point to, see [Sharing recipes](#sharing-recipes). Leave it empty to use the default viewer.
 - **About plated**: the version, whether a newer one is out, and **Look for new versions at start**. **Check for updates** asks right away, **How to update** shows the steps for your system, see [Updates](#updates).
 
 **Storage**

@@ -9,6 +9,7 @@ export const api = {
   getSettings: unwrap('getSettings'),
   setSettings: unwrap('setSettings'),
   appInfo: unwrap('appInfo'),
+  copyText: unwrap('copyText'),
   updateStatus: unwrap('updateStatus'),
   checkUpdates: unwrap('checkUpdates'),
   openUpdateLink: unwrap('openUpdateLink'),

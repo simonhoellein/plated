@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('bridge', {
   getSettings: invoke('settings:get'),
   setSettings: invoke('settings:set'),
   appInfo: invoke('app:info'),
+  copyText: invoke('clipboard:write'),
   updateStatus: invoke('updates:status'),
   checkUpdates: invoke('updates:check'),
   openUpdateLink: invoke('updates:open'),
