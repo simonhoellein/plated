@@ -6,7 +6,7 @@ import { releaseFile, updateCommand } from '../../shared/release.js';
 
 // Tells the user when a newer release is out, and how to install it on their system.
 
-const PACKAGES = ['pacman', 'deb', 'rpm'];
+const PACKAGES = ['pacman', 'deb', 'rpm', 'suse'];
 let noticeFor = null;
 let helpBody = null;
 
@@ -67,7 +67,12 @@ function steps(kind, version) {
       h('li', {}, t('update.step.macCopy')),
     ];
   }
-  if (kind === 'source') return [h('li', {}, t('update.step.source'), command(updateCommand(kind, version)))];
+  if (kind === 'source') {
+    return [
+      h('li', {}, t('update.step.source'), command(updateCommand(kind, version))),
+      h('li', {}, t('update.step.sourceStart'), command('npm start')),
+    ];
+  }
   // A Linux package plated could not identify: the commands for every package format.
   return [
     h('li', {}, t('update.step.downloadAny')),

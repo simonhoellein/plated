@@ -28,7 +28,10 @@ test('each installation gets its own update command and download', () => {
   assert.equal(updateCommand('pacman', '0.3.0'), 'sudo pacman -U plated-0.3.0-x64.pacman');
   assert.equal(updateCommand('deb', '0.3.0'), 'sudo apt install ./plated-0.3.0-amd64.deb');
   assert.equal(updateCommand('rpm', '0.3.0'), 'sudo dnf install ./plated-0.3.0-x86_64.rpm');
+  assert.equal(updateCommand('suse', '0.3.0'), 'sudo zypper install --allow-unsigned-rpm ./plated-0.3.0-x86_64.rpm');
   assert.equal(updateCommand('appimage', null), 'chmod +x plated-<version>-x86_64.AppImage');
+  assert.equal(updateCommand('mac', 'v0.3.0'), 'git fetch --tags && git checkout v0.3.0 && npm ci && npm run dist:mac:app');
+  assert.equal(updateCommand('source', null), 'git fetch --tags && git checkout v<version> && npm ci');
   assert.equal(downloadUrl('deb', '0.3.0'), 'https://github.com/simonhoellein/plated/releases/download/v0.3.0/plated-0.3.0-amd64.deb');
   assert.equal(downloadUrl('mac', '0.3.0'), null);
   assert.equal(downloadUrl('deb', null), null);

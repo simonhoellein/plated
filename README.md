@@ -43,13 +43,14 @@ Download the package for your distribution from the [releases page](https://gith
 | --- | --- |
 | Arch, CachyOS, Manjaro | `sudo pacman -U plated-<version>-x64.pacman` |
 | Debian, Ubuntu | `sudo apt install ./plated-<version>-amd64.deb` |
-| Fedora, openSUSE | `sudo dnf install ./plated-<version>-x86_64.rpm` |
+| Fedora | `sudo dnf install ./plated-<version>-x86_64.rpm` |
+| openSUSE | `sudo zypper install --allow-unsigned-rpm ./plated-<version>-x86_64.rpm` |
 | Any distribution | `chmod +x plated-<version>-x86_64.AppImage`, then run the file |
 
 There is no prebuilt macOS package. To run plated from source you need Node.js 20 or newer:
 
 ```sh
-npm install
+npm ci
 npm start
 ```
 
