@@ -53,6 +53,7 @@ export function releaseFile(kind, version) {
     pacman: `plated-${v}-x64.pacman`,
     deb: `plated-${v}-amd64.deb`,
     rpm: `plated-${v}-x86_64.rpm`,
+    suse: `plated-${v}-x86_64.rpm`,
     appimage: `plated-${v}-x86_64.AppImage`,
   }[kind] || null;
 }
@@ -62,8 +63,16 @@ export function downloadUrl(kind, version) {
   return file && parseVersion(version) ? `${RELEASES_URL}/download/v${version.replace(/^v/, '')}/${file}` : null;
 }
 
-// The shell command that installs the update, run in the folder the file was downloaded to.
-// kind is how plated was installed: pacman, deb, rpm, appimage, mac or source ('linux' is a
+// The source checkout of the release: its tag, then exactly the dependencies in package-lock.json.
+// npm ci never rewrites the lock file, so the next checkout is not blocked by local changes.
+function checkout(version) {
+  const tag = parseVersion(version) ? `v${version.replace(/^v/, '')}` : 'v<version>';
+  return `git fetch --tags && git checkout ${tag} && npm ci`;
+}
+
+// The shell command that installs the update. For packages it runs in the folder the file was
+// downloaded to, for mac and source in the plated source folder. kind is how plated was
+// installed: pacman, deb, rpm, suse (rpm on openSUSE), appimage, mac or source ('linux' is a
 // package whose format could not be found out).
 export function updateCommand(kind, version) {
   const file = releaseFile(kind, version);
@@ -71,9 +80,11 @@ export function updateCommand(kind, version) {
     case 'pacman': return `sudo pacman -U ${file}`;
     case 'deb': return `sudo apt install ./${file}`;
     case 'rpm': return `sudo dnf install ./${file}`;
+    // The release packages are not signed with a key zypper knows.
+    case 'suse': return `sudo zypper install --allow-unsigned-rpm ./${file}`;
     case 'appimage': return `chmod +x ${file}`;
-    case 'mac': return 'git pull && npm ci && npm run dist:mac';
-    case 'source': return 'git pull && npm install && npm start';
+    case 'mac': return `${checkout(version)} && npm run dist:mac:app`;
+    case 'source': return checkout(version);
     default: return null;
   }
 }

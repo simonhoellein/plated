@@ -32,6 +32,15 @@ async function exists(file) {
   }
 }
 
+async function isSuse() {
+  try {
+    const release = await fs.readFile('/etc/os-release', 'utf8');
+    return /^(ID|ID_LIKE)=.*suse/im.test(release);
+  } catch {
+    return false;
+  }
+}
+
 async function detectLinuxPackage() {
   try {
     if ((await fs.readdir('/var/lib/pacman/local')).some((d) => /^plated-\d/.test(d))) return 'pacman';
@@ -39,7 +48,7 @@ async function detectLinuxPackage() {
     // No pacman here.
   }
   if (await exists('/var/lib/dpkg/info/plated.list')) return 'deb';
-  if (await rpmOwns(process.execPath)) return 'rpm';
+  if (await rpmOwns(process.execPath)) return (await isSuse()) ? 'suse' : 'rpm';
   return 'linux';
 }
 

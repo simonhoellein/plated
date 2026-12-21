@@ -8,10 +8,11 @@ Download a package from the [releases page](https://github.com/simonhoellein/pla
 | --- | --- | --- |
 | Arch, CachyOS, Manjaro | `plated-<version>-x64.pacman` | `sudo pacman -U plated-<version>-x64.pacman` |
 | Debian, Ubuntu | `plated-<version>-amd64.deb` | `sudo apt install ./plated-<version>-amd64.deb` |
-| Fedora, openSUSE | `plated-<version>-x86_64.rpm` | `sudo dnf install ./plated-<version>-x86_64.rpm` |
+| Fedora | `plated-<version>-x86_64.rpm` | `sudo dnf install ./plated-<version>-x86_64.rpm` |
+| openSUSE | `plated-<version>-x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./plated-<version>-x86_64.rpm` |
 | Any distribution | `plated-<version>-x86_64.AppImage` | `chmod +x` the file and run it |
 
-The packages install the app to `/opt/plated` and add the `plated` command and a menu entry. Remove it with `sudo pacman -R plated`, `sudo apt remove plated` or `sudo dnf remove plated`.
+The packages install the app to `/opt/plated` and add the `plated` command and a menu entry. Remove it with `sudo pacman -R plated`, `sudo apt remove plated`, `sudo dnf remove plated` or `sudo zypper remove plated`. The rpm is not signed, which is why zypper needs `--allow-unsigned-rpm`; check the download against `SHA256SUMS.txt` first.
 
 `SHA256SUMS.txt` on the release page lets you check a download:
 
@@ -27,23 +28,25 @@ plated tells you when a newer release is out (see [Updates](usage.md#updates)), 
 | --- | --- |
 | pacman package | download the new `.pacman`, then `sudo pacman -U plated-<version>-x64.pacman` |
 | deb package | download the new `.deb`, then `sudo apt install ./plated-<version>-amd64.deb` |
-| rpm package | download the new `.rpm`, then `sudo dnf install ./plated-<version>-x86_64.rpm` |
+| rpm package | download the new `.rpm`, then `sudo dnf install ./plated-<version>-x86_64.rpm` (openSUSE: `sudo zypper install --allow-unsigned-rpm ./plated-<version>-x86_64.rpm`) |
 | AppImage | download the new AppImage, `chmod +x` it, start it and delete the old file. The menu entry follows the new file on its first start. |
-| macOS build | `git pull && npm ci && npm run dist:mac` in the source folder, then replace the app in Applications |
-| From source | `git pull && npm install && npm start` |
+| macOS build | in the source folder `git fetch --tags && git checkout v<version> && npm ci && npm run dist:mac:app`, then quit plated and replace `plated.app` in Applications with the one from `dist/mac-arm64` (Apple Silicon) or `dist/mac` (Intel) |
+| From source | `git fetch --tags && git checkout v<version> && npm ci`, then quit plated and run `npm start` |
 
 Quit plated before you start the new version. Recipes and settings stay where they are.
+
+The source updates check out the release tag, so you get exactly the version the update notice names rather than whatever is on `main`; git calls this a detached HEAD. To follow `main` instead, use `git switch main && git pull && npm ci`. `npm ci` installs exactly what `package-lock.json` lists and leaves the file alone, so the next checkout is not blocked by local changes.
 
 ## Run from source
 
 You need Node.js 20 or newer and npm.
 
 ```sh
-npm install
+npm ci
 npm start
 ```
 
-`npm install` also downloads the Electron runtime through the `postinstall` script.
+`npm ci` installs the versions pinned in `package-lock.json` and also downloads the Electron runtime through the `postinstall` script.
 
 To try plated without touching your recipes and settings, point it to another settings folder. The recipe folder is then set in that folder's Settings:
 
@@ -70,7 +73,7 @@ npx electron-builder --mac --x64        # Intel
 npx electron-builder --mac --universal  # Apple Silicon and Intel in one app
 ```
 
-`npm run dist:mac` builds a DMG for the Mac's own architecture. The output goes into `dist/`. Add `--dir` to build only the `.app` bundle. Copy the app from the `dist/mac*` folder to Applications.
+`npm run dist:mac` builds a DMG for the Mac's own architecture, `npm run dist:mac:app` only the `.app` bundle. The output goes into `dist/`. Add `--dir` to the `npx` commands above to build only the `.app` bundle. Copy the app from the `dist/mac*` folder to Applications.
 
 The build is unsigned. macOS blocks unsigned apps from other sources the first time; right-click the app and choose **Open** to start it anyway. To hand the app to other Macs, sign and notarize it with an Apple Developer account.
 
