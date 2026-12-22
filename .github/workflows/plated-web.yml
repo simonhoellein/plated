@@ -1,0 +1,31 @@
+# Tells plated-web that a release is out, once the draft from release.yml is published.
+# plated-web then pins that release in its plated.json, copies the files it vendors from plated
+# and opens a pull request (.github/workflows/update-plated.yml there).
+# Pre-releases are skipped: plated-web follows the latest release, like the update check in the app.
+# Needs the secret PLATED_WEB_TOKEN: a fine-grained token for simonhoellein/plated-web with
+# "Contents: Read and write", which repository_dispatch requires.
+name: Notify plated-web
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: self-hosted
+    steps:
+      - name: Send repository_dispatch to plated-web
+        env:
+          GH_TOKEN: ${{ secrets.PLATED_WEB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the PLATED_WEB_TOKEN secret (fine-grained token, plated-web, Contents: Read and write)."
+            exit 1
+          fi
+          gh api --method POST repos/simonhoellein/plated-web/dispatches \
+            -f event_type=plated-release -f "client_payload[tag]=${TAG:-latest}"
