@@ -232,11 +232,12 @@ function categoryTag(recipe, ctx, box) {
   const name = categoryName(ctx.categories, recipe.category);
   if (!name) return null;
   const color = categoryColor(ctx.categories, recipe.category) || ctx.style.colors.primary;
-  const tag = el('div', 'c-tag', name);
+  const tag = el('div', 'c-tag');
+  tag.append(el('span', null, name));
   tag.style.setProperty('--tag-bg', color);
   tag.style.setProperty('--tag-fg', textOn(color));
   tag.style.right = mm(ctx.style.margins.right);
-  // Font size, line height and padding of .c-tag in card.css.
+  // The height of .c-tag in card.css.
   const height = ((ctx.style.sizes.meta - 1) * 1.3 + 2.6) * PT_TO_MM;
   tag.style.top = mm(Math.max(box.top - TAG_GAP_MM - height, 2.5));
   return tag;
