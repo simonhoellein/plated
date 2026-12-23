@@ -5,6 +5,12 @@
   </picture>
 </h1>
 
+[![Latest release](https://img.shields.io/github/v/release/simonhoellein/plated?sort=semver)](https://github.com/simonhoellein/plated/releases/latest)
+[![Release date](https://img.shields.io/github/release-date/simonhoellein/plated)](https://github.com/simonhoellein/plated/releases/latest)
+[![Tests](https://github.com/simonhoellein/plated/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/simonhoellein/plated/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/github/license/simonhoellein/plated)](LICENSE)
+
+
 plated is a desktop app for recipe cards. You write the recipe, plated lays it out in one fixed style and prints it or saves it as a PDF. It replaces my old Word recipe template, and the cards look like the ones that template made: Absans, a blue title rule, orange amounts and step numbers, on A5.
 
 It runs on Linux and macOS and works offline. At start it asks GitHub whether a newer version is out, which you can switch off in the settings.
@@ -76,4 +82,4 @@ npm start
 
 ## Credits
 
-plated is a sibling of [Inlay](https://github.com/simonhoellein/inlay) and shares its interface design. The fonts come from [Fontsource](https://fontsource.org) under the SIL Open Font License: Absans by Collletttivo for the cards, Inter for the interface and Space Grotesk for the wordmark.
+plated is a sibling of [plated](https://github.com/simonhoellein/plated) and shares its interface design. The fonts come from [Fontsource](https://fontsource.org) under the SIL Open Font License: Absans by Collletttivo for the cards, Inter for the interface and Space Grotesk for the wordmark.
