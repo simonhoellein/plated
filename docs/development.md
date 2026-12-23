@@ -6,14 +6,14 @@ npm start   # run the app
 npm test    # run the unit tests
 ```
 
-The tests use the Node.js test runner and cover the parts without a UI: the recipe model and its migration, ingredient line parsing, units, the page-break algorithm, paper sizes and two-per-sheet geometry, CUPS media names, the card style, baking value formatting, the translations, version comparison and the update commands, and the network library. Those tests run the WebDAV client, Nextcloud Login Flow v2 and the sync engine against a small fake Nextcloud in `test/helpers/fakeDav.js`, including the conflict cases and a hostile server.
+The tests use the Node.js test runner and cover the parts without a UI: the recipe model and its migration, ingredient line parsing, units, the page-break algorithm, paper sizes and two-per-sheet geometry, CUPS media names, the card style, baking value formatting, the translations, version comparison, the update commands, the package install commands and checksum parsing, and the network library. Those tests run the WebDAV client, Nextcloud Login Flow v2 and the sync engine against a small fake Nextcloud in `test/helpers/fakeDav.js`, including the conflict cases and a hostile server.
 
 Pull requests and pushes to `main` run the tests and a syntax check of every file in `src` (`.github/workflows/test.yml`). A pushed tag like `v0.2.0` builds the Linux packages and attaches them to a draft release (`.github/workflows/release.yml`). Publishing a release that is not a pre-release tells the [web viewer](https://github.com/simonhoellein/plated-web) about it (`.github/workflows/plated-web.yml`). plated-web then opens a pull request that pins the release and copies the files it vendors from plated. This needs the secret `PLATED_WEB_TOKEN`, a fine-grained token for `simonhoellein/plated-web` with *Contents: Read and write*.
 
 ## Code layout
 
 ```
-src/main/          Electron main process: window, menu, IPC, settings, printing, update check
+src/main/          Electron main process: window, menu, IPC, settings, printing, update check and installer
 src/main/storage/  The recipe library: local folder, WebDAV/Nextcloud client, sync engine, keyring
 src/preload.cjs    Bridge between the windows and the main process
 src/renderer/      Interface (app.js, ui/), card renderer (lib/render.js, card.css) and the print page
@@ -21,7 +21,7 @@ src/shared/        Logic used by both processes and the tests
 src/assets/        App icon and mark
 input/             The Word template and its PDFs, kept locally as the design reference (ignored by git)
 test/              Unit tests
-scripts/           Maintenance scripts, such as the icon render (npm run icon)
+scripts/           Maintenance scripts, such as the icon render (npm run icon) and emptying dist/ before builds
 ```
 
 ## How a card is made

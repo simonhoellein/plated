@@ -11,7 +11,7 @@ import {
 } from './dialogs.js';
 import { updateUnitList } from './editor.js';
 import { errorText, resolveConflict, syncText } from './sync.js';
-import { checkNow, showUpdateHelp, statusText } from './updates.js';
+import { checkNow, openUpdate, showUpdateHelp, statusText } from './updates.js';
 
 const root = () => document.getElementById('panel-settings');
 
@@ -593,7 +593,9 @@ function generalTab() {
     h('p', { class: 'hint' }, t('update.autoHint')),
     h('div', { class: 'btn-row' },
       h('button', { type: 'button', class: 'small', disabled: state.updates?.state === 'checking', onclick: () => checkNow() }, icon('sync'), t('update.checkNow')),
-      h('button', { type: 'button', class: 'small ghost', onclick: () => showUpdateHelp() }, t('update.help'))),
+      state.updates?.newer && state.appInfo.install?.selfUpdate
+        ? h('button', { type: 'button', class: 'small primary', onclick: () => openUpdate() }, t('update.now'))
+        : h('button', { type: 'button', class: 'small ghost', onclick: () => showUpdateHelp() }, t('update.help'))),
   ];
 }
 

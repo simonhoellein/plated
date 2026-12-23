@@ -15,10 +15,14 @@
     "postinstall": "install-electron",
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
+    "predist": "node scripts/clean-dist.js",
     "dist": "electron-builder --linux AppImage pacman deb rpm",
+    "predist:appimage": "node scripts/clean-dist.js",
     "dist:appimage": "electron-builder --linux AppImage",
-    "dist:mac": "electron-builder --mac dmg",
-    "dist:mac:app": "electron-builder --mac --dir",
+    "predist:mac": "node scripts/clean-dist.js",
+    "dist:mac": "electron-builder --mac dmg -c.extraMetadata.platedSource=\"$PWD\"",
+    "predist:mac:app": "node scripts/clean-dist.js",
+    "dist:mac:app": "electron-builder --mac --dir -c.extraMetadata.platedSource=\"$PWD\"",
     "icon": "electron scripts/render-icon.js"
   },
   "build": {

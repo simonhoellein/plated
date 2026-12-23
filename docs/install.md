@@ -22,7 +22,7 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ## Updating
 
-plated tells you when a newer release is out (see [Updates](usage.md#updates)), and **Help → How to Update plated…** shows the steps for the way it was installed. In short:
+plated tells you when a newer release is out, and **Help → Update plated…** installs it for the way plated was installed (see [Updates](usage.md#updates)). To do it by hand, which the dialog also offers under **Update by hand**:
 
 | Installed as | Update |
 | --- | --- |
@@ -61,7 +61,7 @@ npm run dist           # AppImage, pacman, deb and rpm
 npm run dist:appimage  # only the AppImage
 ```
 
-The files end up in `dist/`. The pacman package needs `bsdtar` (package `libarchive`), the rpm needs `rpmbuild` (package `rpm-tools` on Arch, `rpm` on Debian). electron-builder downloads everything else.
+The files end up in `dist/`. Every `npm run dist*` empties `dist/` first, so old builds do not pile up. The pacman package needs `bsdtar` (package `libarchive`), the rpm needs `rpmbuild` (package `rpm-tools` on Arch, `rpm` on Debian). electron-builder downloads everything else.
 
 ## Build for macOS
 
@@ -73,7 +73,7 @@ npx electron-builder --mac --x64        # Intel
 npx electron-builder --mac --universal  # Apple Silicon and Intel in one app
 ```
 
-`npm run dist:mac` builds a DMG for the Mac's own architecture, `npm run dist:mac:app` only the `.app` bundle. The output goes into `dist/`. Add `--dir` to the `npx` commands above to build only the `.app` bundle. Copy the app from the `dist/mac*` folder to Applications.
+`npm run dist:mac` builds a DMG for the Mac's own architecture, `npm run dist:mac:app` only the `.app` bundle. The output goes into `dist/`. Apps built with these two scripts remember the source folder, so the in-app update can rebuild them there; keep the folder where it is. Add `--dir` to the `npx` commands above to build only the `.app` bundle. Copy the app from the `dist/mac*` folder to Applications.
 
 The build is unsigned. macOS blocks unsigned apps from other sources the first time; right-click the app and choose **Open** to start it anyway. To hand the app to other Macs, sign and notarize it with an Apple Developer account.
 

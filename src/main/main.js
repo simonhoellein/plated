@@ -16,8 +16,9 @@ import { translator } from '../shared/i18n.js';
 import { LIBRARY_KEYS } from '../shared/libraryConfig.js';
 import { REPO_URL, RELEASES_URL } from '../shared/release.js';
 import {
-  checkForUpdates, installInfo, scheduleChecks, updateLink, updateStatus,
+  checkForUpdates, installInfo, restartForUpdate, scheduleChecks, startUpdate, updateLink, updateStatus,
 } from './updates.js';
+import { checkSourceDir, cleanupUpdates } from './installer.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PRELOAD = path.join(here, '..', 'preload.cjs');
@@ -123,6 +124,16 @@ handle('updates:check', () => checkForUpdates(sendUpdateStatus));
 handle('updates:open', async (target) => {
   await shell.openExternal(await updateLink(text(String(target ?? ''), 20)));
   return true;
+});
+handle('updates:install', () => startUpdate(sendUpdateStatus));
+handle('updates:restart', () => restartForUpdate());
+// A self-built macOS app that does not know its source folder asks for it once.
+handle('updates:chooseSource', async () => {
+  const res = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] });
+  if (res.canceled || !res.filePaths[0]) return null;
+  const dir = await checkSourceDir(res.filePaths[0]);
+  await updateSettings({ updateSource: dir }, { internal: true });
+  return dir;
 });
 
 handle('library:list', async () => ({ ...(await storage.library().list()), dir: storage.libraryLabel() }));
@@ -337,7 +348,7 @@ function buildMenu() {
       role: 'help',
       label: 'Help',
       submenu: [
-        { label: 'How to Update plated…', click: () => sendMenu('help:update') },
+        { label: 'Update plated…', click: () => sendMenu('help:update') },
         { label: 'Check for Updates…', click: () => sendMenu('help:check') },
         { type: 'separator' },
         { label: 'Release Notes', click: () => shell.openExternal(RELEASES_URL) },
@@ -422,6 +433,7 @@ app.whenReady().then(async () => {
   }
   const settings = await loadSettings();
   uiLanguage = settings.uiLanguage;
+  cleanupUpdates().catch((err) => console.warn('Could not clean up after the last update:', err.message));
   try {
     await storage.openStorage(settings);
     const config = storage.libraryConfig();

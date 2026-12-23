@@ -63,6 +63,52 @@ export function downloadUrl(kind, version) {
   return file && parseVersion(version) ? `${RELEASES_URL}/download/v${version.replace(/^v/, '')}/${file}` : null;
 }
 
+export function checksumsUrl(version) {
+  return parseVersion(version) ? `${RELEASES_URL}/download/v${version.replace(/^v/, '')}/SHA256SUMS.txt` : null;
+}
+
+// SHA256SUMS.txt as written by sha256sum: '<64 hex>  <file>' per line ('*' marks binary mode).
+export function parseChecksums(text) {
+  const sums = new Map();
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const m = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(line.trim());
+    if (m) sums.set(m[2].trim(), m[1].toLowerCase());
+  }
+  return sums;
+}
+
+// The kinds plated can update by itself. The rest gets the manual steps.
+export const SELF_UPDATE_KINDS = ['pacman', 'deb', 'rpm', 'suse', 'appimage', 'mac', 'source'];
+
+// The package manager call pkexec runs for an installed package: the first program of
+// `programs` that exists, with `args`. file is the absolute path of the downloaded package.
+export function packageInstall(kind, file) {
+  switch (kind) {
+    case 'pacman': return { programs: ['/usr/bin/pacman'], args: ['-U', '--noconfirm', file] };
+    case 'deb': return { programs: ['/usr/bin/apt-get'], args: ['install', '-y', file] };
+    case 'rpm': return { programs: ['/usr/bin/dnf', '/usr/bin/dnf5', '/usr/bin/yum'], args: ['install', '-y', file] };
+    case 'suse': return { programs: ['/usr/bin/zypper'], args: ['--non-interactive', 'install', '--allow-unsigned-rpm', file] };
+    default: return null;
+  }
+}
+
+// After an AppImage update, the new AppImage deletes the old one. Only a plated AppImage
+// that is not the running file qualifies, so a bad PLATED_REPLACES cannot remove anything else.
+export function isReplacedAppImage(oldPath, running) {
+  if (typeof oldPath !== 'string' || !oldPath.startsWith('/') || oldPath === running) return false;
+  if (oldPath.split('/').includes('..')) return false;
+  return /^plated-[^/]*\.AppImage$/i.test(oldPath.slice(oldPath.lastIndexOf('/') + 1));
+}
+
+// Where electron-builder --mac --dir puts the app for the Mac's architecture.
+export function macBuildDir(arch) {
+  return arch === 'arm64' ? 'dist/mac-arm64' : 'dist/mac';
+}
+
+export function releaseTag(version) {
+  return parseVersion(version) ? `v${version.replace(/^v/, '')}` : null;
+}
+
 // The source checkout of the release: its tag, then exactly the dependencies in package-lock.json.
 // npm ci never rewrites the lock file, so the next checkout is not blocked by local changes.
 function checkout(version) {

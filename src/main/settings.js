@@ -46,6 +46,8 @@ function clean(raw) {
     storage: normalizeStorage(s.storage),
     author: typeof s.author === 'string' ? s.author.slice(0, 120) : '',
     checkUpdates: s.checkUpdates !== false,
+    // The plated source folder a self-built macOS app updates from, when its build did not record it.
+    updateSource: typeof s.updateSource === 'string' && path.isAbsolute(s.updateSource) ? s.updateSource : '',
     // Web viewer for share links; '' means DEFAULT_VIEWER_URL.
     shareUrl: normalizeViewerUrl(s.shareUrl),
     categories: normalizeCategories(s.categories),
@@ -131,14 +133,14 @@ export async function mirrorLibraryConfig(config) {
 }
 
 // Only top-level keys the app knows are taken; nested objects replace the stored ones.
-// The window may not change where the library is (storage, libraryPath); main does that itself
-// with { internal: true }.
+// The window may not change where the library is (storage, libraryPath) or the folder updates
+// run npm in (updateSource); main does that itself with { internal: true }.
 export async function updateSettings(patch = {}, { internal = false } = {}) {
   const current = await loadPersonal();
   const next = { ...current };
   for (const key of Object.keys(current)) {
     if (!(key in patch)) continue;
-    if (!internal && (key === 'storage' || key === 'libraryPath')) continue;
+    if (!internal && (key === 'storage' || key === 'libraryPath' || key === 'updateSource')) continue;
     if (!internal && key === 'author' && authorFromServer(current)) continue;
     next[key] = patch[key];
   }

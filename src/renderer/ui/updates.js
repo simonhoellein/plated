@@ -81,32 +81,112 @@ function steps(kind, version) {
   ];
 }
 
-function paintHelp(close) {
+const busy = (inst) => ['downloading', 'verifying', 'installing'].includes(inst?.state);
+const megabytes = (bytes) => (bytes / 1048576).toFixed(1);
+
+// What "Update now" does for each kind, said before it starts.
+function autoGroup(kind) {
+  if (PACKAGES.includes(kind)) return 'package';
+  return kind;
+}
+
+function errorText(inst) {
   const t = state.t;
-  const st = state.updates;
-  const { kind } = install();
-  const version = st?.latest || null;
-  const downloads = kind !== 'mac' && kind !== 'source';
-  const direct = Boolean(st?.newer && releaseFile(kind, version));
-  fill(helpBody,
-    h('h2', {}, t('update.title')),
-    h('p', { class: `update-status${st?.newer ? ' newer' : ''}` }, statusText() || t('settings.version', { v: state.appInfo.version })),
+  const key = `update.error.${inst.code}`;
+  const text = t(key);
+  return text === key ? t('update.error.failed') : text;
+}
+
+async function chooseSource() {
+  try {
+    if (await api.chooseUpdateSource()) startInstall();
+  } catch (err) {
+    toast(err.code === 'notSource' ? state.t('update.error.notSource') : err.message, 'error');
+  }
+}
+
+function autoSection(kind, st) {
+  const t = state.t;
+  const inst = st.install || {};
+  const nodes = [];
+  if (inst.state === 'downloading') {
+    nodes.push(h('p', {}, t('update.downloading', { v: inst.version })));
+    nodes.push(h('progress', { class: 'update-progress', max: inst.total || null, value: inst.total ? inst.received : null }));
+    if (inst.received) nodes.push(h('p', { class: 'hint' }, inst.total ? t('update.size', { done: megabytes(inst.received), total: megabytes(inst.total) }) : t('update.sizeOpen', { done: megabytes(inst.received) })));
+  } else if (inst.state === 'verifying') {
+    nodes.push(h('p', {}, t('update.verifying')), h('progress', { class: 'update-progress' }));
+  } else if (inst.state === 'installing') {
+    nodes.push(h('p', {}, t(PACKAGES.includes(kind) ? 'update.installingPackage' : 'update.installing')), h('progress', { class: 'update-progress' }));
+  } else if (inst.state === 'ready') {
+    nodes.push(h('p', { class: 'update-status newer' }, t('update.ready', { v: inst.version })));
+  } else if (inst.state === 'error') {
+    nodes.push(h('p', { class: 'update-error', role: 'alert' }, icon('alert'), h('span', {}, errorText(inst), ' ', h('span', { class: 'hint' }, inst.error))));
+    if (inst.code === 'noSource') nodes.push(h('button', { type: 'button', class: 'small', onclick: chooseSource }, icon('folder'), t('update.chooseSource')));
+  } else {
+    nodes.push(h('p', {}, t(`update.auto.${autoGroup(kind)}`)));
+  }
+  if (inst.output && inst.state !== 'idle') {
+    const log = h('pre', { class: 'update-log' }, inst.output);
+    nodes.push(log);
+    requestAnimationFrame(() => {
+      log.scrollTop = log.scrollHeight;
+    });
+  }
+  return h('div', { class: 'update-auto' }, nodes);
+}
+
+function manualSection(kind, version, downloads) {
+  const t = state.t;
+  return [
     h('h3', {}, t('update.how', { kind: t(`update.kind.${kind}`) })),
     h('ol', { class: 'update-steps' }, steps(kind, version)),
     downloads ? h('p', { class: 'hint' }, t('update.checksums')) : null,
+  ];
+}
+
+function mainButton(self, direct, st) {
+  const t = state.t;
+  const inst = st?.install || {};
+  if (self) {
+    if (inst.state === 'ready') return h('button', { type: 'button', class: 'primary', autofocus: true, onclick: restartNow }, icon('sync'), t('update.restart'));
+    return h('button', { type: 'button', class: 'primary', disabled: busy(inst), onclick: () => startInstall() },
+      icon('import'), t(busy(inst) ? 'update.updating' : inst.state === 'error' ? 'update.retry' : 'update.now'));
+  }
+  return direct ? h('button', {
+    type: 'button', class: 'primary', onclick: () => api.openUpdateLink('download').catch((err) => toast(err.message, 'error')),
+  }, icon('import'), t('update.download')) : null;
+}
+
+function paintHelp(close) {
+  const t = state.t;
+  const st = state.updates;
+  const { kind, selfUpdate } = install();
+  const version = st?.latest || null;
+  const downloads = kind !== 'mac' && kind !== 'source';
+  const self = Boolean(selfUpdate && st?.newer);
+  const direct = Boolean(st?.newer && releaseFile(kind, version));
+  const inst = st?.install || {};
+  const manual = manualSection(kind, version, downloads);
+  // Keeps "Update by hand" open or closed while the dialog repaints during the update.
+  const wasOpen = helpBody.querySelector('details.update-manual')?.open;
+  fill(helpBody,
+    h('h2', {}, t('update.title')),
+    h('p', { class: `update-status${st?.newer ? ' newer' : ''}` }, statusText() || t('settings.version', { v: state.appInfo.version })),
+    self ? autoSection(kind, st) : null,
+    self ? h('details', { class: 'disclosure update-manual', open: wasOpen || inst.state === 'error' }, h('summary', {}, t('update.manual')), manual) : manual,
     h('div', { class: 'dialog-buttons' },
-      h('button', { type: 'button', class: 'ghost', disabled: st?.state === 'checking', onclick: () => checkNow() }, icon('sync'), t('update.check')),
+      h('button', { type: 'button', class: 'ghost', disabled: st?.state === 'checking' || busy(inst), onclick: () => checkNow() }, icon('sync'), t('update.check')),
       h('span', { class: 'spacer' }),
       h('button', { type: 'button', onclick: () => api.openUpdateLink('release').catch((err) => toast(err.message, 'error')) }, icon('external'), t('update.releasePage')),
-      direct ? h('button', {
-        type: 'button', class: 'primary', onclick: () => api.openUpdateLink('download').catch((err) => toast(err.message, 'error')),
-      }, icon('import'), t('update.download')) : null,
-      h('button', { type: 'button', class: direct ? '' : 'primary', autofocus: true, onclick: () => close(null) }, t('dialog.close'))),
+      mainButton(self, direct, st),
+      h('button', { type: 'button', class: self || direct ? '' : 'primary', autofocus: !self && !direct, onclick: () => close(null) }, t('dialog.close'))),
   );
 }
 
-export function showUpdateHelp() {
+// options.start: begins the update right away, e.g. from "Update now" in the corner note.
+export function showUpdateHelp({ start = false } = {}) {
   dismissNotice();
+  if (start) startInstall();
   return openDialog((close) => {
     helpBody = h('div', { class: 'update-help' });
     helpBody.close = close;
@@ -115,6 +195,23 @@ export function showUpdateHelp() {
   }).finally(() => {
     helpBody = null;
   });
+}
+
+async function startInstall() {
+  if (busy(state.updates?.install)) return;
+  try {
+    await api.installUpdate();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function restartNow() {
+  try {
+    await api.restartForUpdate();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
 }
 
 export async function checkNow() {
@@ -129,6 +226,13 @@ function dismissNotice() {
   document.getElementById('updateNotice')?.remove();
 }
 
+// Opens the dialog for an "Update now" button. Packages and the AppImage start at once; a
+// source folder is only changed from the dialog.
+export function openUpdate() {
+  const { kind, selfUpdate } = install();
+  showUpdateHelp({ start: Boolean(selfUpdate && state.updates?.newer && kind !== 'source' && kind !== 'mac') });
+}
+
 // Once per new version and session: a note in the corner that stays until it is answered.
 function showNotice(st) {
   if (noticeFor === st.latest || helpBody) return;
@@ -137,7 +241,21 @@ function showNotice(st) {
   const t = state.t;
   document.getElementById('toasts').append(h('div', { class: 'toast update-notice', id: 'updateNotice', role: 'status' },
     h('span', {}, t('update.notice', { v: st.latest })),
-    h('button', { type: 'button', class: 'primary', onclick: () => showUpdateHelp() }, t('update.howShort')),
+    h('button', { type: 'button', class: 'primary', onclick: () => openUpdate() }, t(install().selfUpdate ? 'update.now' : 'update.howShort')),
+    h('button', { type: 'button', class: 'ghost', onclick: dismissNotice }, t('update.later'))));
+}
+
+// An update that finished or failed while the dialog was closed.
+function showInstallNotice(inst) {
+  dismissNotice();
+  const t = state.t;
+  if (inst.state === 'error') {
+    toast(`${errorText(inst)} ${inst.error}`, 'error');
+    return;
+  }
+  document.getElementById('toasts').append(h('div', { class: 'toast update-notice', id: 'updateNotice', role: 'status' },
+    h('span', {}, t('update.ready', { v: inst.version })),
+    h('button', { type: 'button', class: 'primary', onclick: restartNow }, t('update.restart')),
     h('button', { type: 'button', class: 'ghost', onclick: dismissNotice }, t('update.later'))));
 }
 
@@ -153,10 +271,13 @@ function paintTopbar() {
 
 function applyStatus(st, { notify = true } = {}) {
   const wasManual = state.updates?.manual;
+  const before = state.updates?.install?.state;
   state.updates = { ...st, manual: st.state === 'checking' ? wasManual : false };
   paintTopbar();
   if (helpBody?.isConnected) paintHelp(helpBody.close);
-  if (st.newer && notify && !helpBody) showNotice(st);
+  const after = st.install?.state;
+  if (after !== before && (after === 'ready' || after === 'error') && !helpBody) showInstallNotice(st.install);
+  else if (st.newer && notify && !helpBody && !busy(st.install) && after !== 'ready') showNotice(st);
   // A check started from the Help menu answers even when there is nothing new.
   if (wasManual && st.state !== 'checking' && !st.newer && !helpBody) toast(statusText(st), st.state === 'error' ? 'error' : 'success');
   emit('updates');
