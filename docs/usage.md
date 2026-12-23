@@ -134,7 +134,7 @@ The settings have three tabs.
 - **App language**: German or English. The card language is separate and lives in Style.
 - **Author**: your name for the card header and the owner of new recipes. With a Nextcloud library it comes from your Nextcloud account and cannot be edited in plated.
 - **Web viewer for links**: the address that share links point to, see [Sharing recipes](#sharing-recipes). Leave it empty to use the default viewer.
-- **About plated**: the version, whether a newer one is out, and **Look for new versions at start**. **Check for updates** asks right away, **How to update** shows the steps for your system, see [Updates](#updates).
+- **About plated**: the version, whether a newer one is out, and **Look for new versions at start**. **Check for updates** asks right away, **Update …** opens the update dialog (when a newer version is out and plated can install it, the button reads **Update now** and starts right away), see [Updates](#updates).
 
 **Storage**
 
@@ -147,9 +147,18 @@ The settings have three tabs.
 
 ## Updates
 
-A few seconds after the start, and then once a day while it runs, plated asks GitHub for the number of the latest release. Drafts and pre-releases do not count. When a newer version is out, a note in the lower right corner says so and an **Update** button appears in the top bar. Both open **How to update**, which knows how plated was installed (pacman, deb or rpm package, AppImage, macOS build or source folder) and shows the steps and the command for it, with buttons to copy the command, download the new file and open the release page. plated does not install updates by itself.
+A few seconds after the start, and then once a day while it runs, plated asks GitHub for the number of the latest release. Drafts and pre-releases do not count. When a newer version is out, a note in the lower right corner says so and an **Update** button appears in the top bar. Both open **Update plated**, which knows how plated was installed (pacman, deb or rpm package, AppImage, macOS build or source folder).
 
-The **Help** menu has **How to Update plated…** and **Check for Updates…**, which also says when plated is up to date or the check failed, and links to the release notes, this guide and the issue tracker.
+**Update now** installs the new version for you and shows the progress:
+
+- **Linux packages** (pacman, deb, rpm, openSUSE): plated downloads the package, checks it against the release's `SHA256SUMS.txt` and installs it with your package manager. Your system asks for an administrator password through polkit (`pkexec`), which desktop systems ship. Which password that is depends on the system's polkit rules: usually your own, on some systems root's. If you can only become root with `sudo`, update by hand.
+- **AppImage**: plated downloads the new AppImage next to the old one, checks it and makes it executable. After the restart the new version deletes the old file. The folder has to be writable.
+- **From source**: plated runs `git fetch --tags`, `git checkout v<version>` and `npm ci` in its source folder. Uncommitted changes to tracked files stop the update, so nothing is lost.
+- **macOS build**: the same in the source folder the app was built from, then `npm run dist:mac:app`. On restart the new `plated.app` replaces the old one. Apps built before this feature do not know their source folder; **Choose source folder …** asks for it once.
+
+When everything is in place, **Restart now** starts the new version. If you close the dialog meanwhile, the update carries on and a note tells you when it is ready or failed. When something goes wrong, the dialog shows what happened together with **Update by hand**, the steps and command for your system with buttons to copy the command, download the new file and open the release page. Downloads that are left over from an update are removed at the next start.
+
+The **Help** menu has **Update plated…** and **Check for Updates…**, which also says when plated is up to date or the check failed, and links to the release notes, this guide and the issue tracker.
 
 Switch the check off in **Settings → General**, or with `PLATED_NO_UPDATE_CHECK=1`. The Help menu and **Check for updates** still work then.
 

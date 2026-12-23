@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  compareVersions, downloadUrl, isNewer, parseVersion, updateCommand,
+  checksumsUrl, compareVersions, downloadUrl, isNewer, isReplacedAppImage, packageInstall,
+  parseChecksums, parseVersion, updateCommand,
 } from '../src/shared/release.js';
 
 test('versions are compared like semantic versions', () => {
@@ -35,4 +36,34 @@ test('each installation gets its own update command and download', () => {
   assert.equal(downloadUrl('deb', '0.3.0'), 'https://github.com/simonhoellein/plated/releases/download/v0.3.0/plated-0.3.0-amd64.deb');
   assert.equal(downloadUrl('mac', '0.3.0'), null);
   assert.equal(downloadUrl('deb', null), null);
+});
+
+test('downloads are checked against the SHA256SUMS.txt of their release', () => {
+  const a = 'a'.repeat(64);
+  const b = 'B'.repeat(64);
+  const sums = parseChecksums(`${a}  plated-0.5.0-x64.pacman\n${b} *plated-0.5.0-amd64.deb\r\nnot a checksum line\n`);
+  assert.equal(sums.get('plated-0.5.0-x64.pacman'), a);
+  assert.equal(sums.get('plated-0.5.0-amd64.deb'), 'b'.repeat(64));
+  assert.equal(sums.size, 2);
+  assert.equal(checksumsUrl('0.5.0'), 'https://github.com/simonhoellein/plated/releases/download/v0.5.0/SHA256SUMS.txt');
+  assert.equal(checksumsUrl('latest'), null);
+});
+
+test('pkexec runs the package manager of each package without a shell', () => {
+  const file = '/home/u/.config/plated/updates/plated-0.5.0-x86_64.rpm';
+  assert.deepEqual(packageInstall('pacman', file), { programs: ['/usr/bin/pacman'], args: ['-U', '--noconfirm', file] });
+  assert.deepEqual(packageInstall('deb', file).args, ['install', '-y', file]);
+  assert.deepEqual(packageInstall('rpm', file).programs, ['/usr/bin/dnf', '/usr/bin/dnf5', '/usr/bin/yum']);
+  assert.deepEqual(packageInstall('suse', file).args, ['--non-interactive', 'install', '--allow-unsigned-rpm', file]);
+  assert.equal(packageInstall('appimage', file), null);
+});
+
+test('only an old plated AppImage is deleted after an AppImage update', () => {
+  const running = '/home/u/Apps/plated-0.5.0-x86_64.AppImage';
+  assert.equal(isReplacedAppImage('/home/u/Apps/plated-0.4.0-x86_64.AppImage', running), true);
+  assert.equal(isReplacedAppImage(running, running), false);
+  assert.equal(isReplacedAppImage('/home/u/.bashrc', running), false);
+  assert.equal(isReplacedAppImage('plated-0.4.0-x86_64.AppImage', running), false);
+  assert.equal(isReplacedAppImage('/home/u/../u/plated-0.4.0-x86_64.AppImage', running), false);
+  assert.equal(isReplacedAppImage(undefined, running), false);
 });

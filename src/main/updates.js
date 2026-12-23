@@ -5,14 +5,21 @@ import fs from 'node:fs/promises';
 import {
   LATEST_RELEASE_API, RELEASES_URL, downloadUrl, isNewer, parseVersion,
 } from '../shared/release.js';
+import { canSelfUpdate, installUpdate } from './installer.js';
 
 // Asks GitHub for the latest published release (drafts and pre-releases do not count) and
-// finds out how plated was installed, so the window can tell how to update.
+// finds out how plated was installed, so the window can tell how to update or do it (installer.js).
 
 const CHECK_TIMEOUT = 15000;
 const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 
-let status = { state: 'idle', current: app.getVersion(), latest: null, newer: false, url: RELEASES_URL, checkedAt: null, error: null };
+const IDLE_INSTALL = { state: 'idle', version: null, received: 0, total: 0, output: '', error: null, code: null };
+const OUTPUT_MAX = 12000;
+const PROGRESS_EVERY = 150;
+
+let status = {
+  state: 'idle', current: app.getVersion(), latest: null, newer: false, url: RELEASES_URL, checkedAt: null, error: null, install: IDLE_INSTALL,
+};
 let running = null;
 let timer = null;
 let kind = null;
@@ -64,7 +71,7 @@ export async function installKind() {
 
 export async function installInfo() {
   const k = await installKind();
-  return { kind: k, appImage: k === 'appimage' ? process.env.APPIMAGE : null };
+  return { kind: k, appImage: k === 'appimage' ? process.env.APPIMAGE : null, selfUpdate: await canSelfUpdate(k) };
 }
 
 export function updateStatus() {
@@ -122,6 +129,49 @@ export function scheduleChecks(enabled, onChange) {
     timer.unref?.();
   };
   next(status.checkedAt ? CHECK_INTERVAL : 5000);
+}
+
+let installing = null;
+let restart = null;
+
+// Installs the latest release found by the check. The window follows along in status.install
+// ('downloading', 'verifying', 'installing', then 'ready' or 'error') and calls restartForUpdate().
+export function startUpdate(onChange) {
+  if (installing) return installing;
+  if (status.install.state === 'ready') return Promise.resolve(status);
+  if (!status.newer || !status.latest) return Promise.reject(new Error('There is no update to install'));
+  const version = status.latest;
+  let sentAt = 0;
+  const setInstall = (patch, force = true) => {
+    const output = patch.output ? (status.install.output + patch.output).slice(-OUTPUT_MAX) : status.install.output;
+    status = { ...status, install: { ...status.install, ...patch, output } };
+    const now = Date.now();
+    if (force || now - sentAt >= PROGRESS_EVERY) {
+      sentAt = now;
+      onChange?.(status);
+    }
+  };
+  status = { ...status, install: { ...IDLE_INSTALL } };
+  setInstall({ state: 'downloading', version });
+  installing = installKind()
+    .then((kind) => installUpdate({ kind, version, report: (patch) => setInstall(patch, 'state' in patch) }))
+    .then((fn) => {
+      restart = fn;
+      setInstall({ state: 'ready' });
+    }, (err) => {
+      setInstall({ state: 'error', error: err.message || String(err), code: err.code || 'failed' });
+    })
+    .then(() => {
+      installing = null;
+      return status;
+    });
+  return installing;
+}
+
+export function restartForUpdate() {
+  if (!restart) throw new Error('No update is waiting for a restart');
+  restart();
+  return true;
 }
 
 // Only links built here from the release data are opened, never URLs from the window.
